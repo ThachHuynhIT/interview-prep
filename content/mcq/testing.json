@@ -1,0 +1,223 @@
+[
+  {
+    "id": "mcq-test-query-priority-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "According to Testing Library's guidance, which query should you reach for first to find a 'Submit' button in a form test?",
+    "options": [
+      "screen.getByTestId('submit-button')",
+      "container.querySelector('.btn-submit')",
+      "screen.getByRole('button', { name: /submit/i })",
+      "screen.getByTitle('Submit')"
+    ],
+    "answer": 2,
+    "explanation": "getByRole is at the top of Testing Library's query priority because it finds elements the way users and assistive technology do, by role and accessible name. Test ids and CSS selectors are implementation details, and title attributes are not reliably exposed to users.",
+    "sources": [
+      "https://testing-library.com/docs/queries/about/#priority"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-assert-absent-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "You want to assert that an error message is NOT rendered. Which assertion works?",
+    "options": [
+      "expect(screen.getByText('Something went wrong')).not.toBeInTheDocument()",
+      "expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()",
+      "expect(await screen.findByText('Something went wrong')).toBeNull()",
+      "expect(screen.getAllByText('Something went wrong')).toHaveLength(0)"
+    ],
+    "answer": 1,
+    "explanation": "queryBy* returns null when nothing matches, so it is the query meant for asserting absence. getBy* and getAllBy* throw when nothing matches, and findBy* rejects after its timeout, so those assertions fail before they can check anything.",
+    "sources": [
+      "https://testing-library.com/docs/queries/about/#types-of-queries"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-findby-async-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "A component shows the user's name only after a mocked fetch resolves. Which line correctly waits for it?",
+    "options": [
+      "expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()",
+      "expect(screen.queryByText('Ada Lovelace')).toBeInTheDocument()",
+      "setTimeout(() => expect(screen.getByText('Ada Lovelace')).toBeInTheDocument(), 1000)",
+      "expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()"
+    ],
+    "answer": 3,
+    "explanation": "findBy* returns a promise that retries until the element appears or the timeout (1000 ms by default) runs out, so awaiting it handles async rendering. getBy* and queryBy* check only once, and an assertion inside setTimeout runs after the test has already finished.",
+    "sources": [
+      "https://testing-library.com/docs/dom-testing-library/api-async/#findby-queries"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-tobe-vs-toequal-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "In Vitest, which of these two assertions pass?",
+    "code": "// A\nexpect({ a: 1 }).toBe({ a: 1 })\n// B\nexpect({ a: 1 }).toEqual({ a: 1 })",
+    "options": [
+      "Both A and B pass",
+      "Only A passes",
+      "Only B passes",
+      "Neither passes"
+    ],
+    "answer": 2,
+    "explanation": "toBe checks identity with Object.is, and two separate object literals are different references, so A fails. toEqual compares values recursively, so B passes.",
+    "sources": [
+      "https://vitest.dev/api/expect.html#toequal"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-mock-calls-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "What does this Vitest snippet log?",
+    "code": "const fn = vi.fn()\nfn(1)\nfn(2, 3)\nconsole.log(JSON.stringify(fn.mock.calls))",
+    "options": [
+      "[1,2,3]",
+      "[[1],[2,3]]",
+      "[[1,2,3]]",
+      "2"
+    ],
+    "answer": 1,
+    "explanation": "mock.calls is an array with one entry per call, and each entry is the array of arguments for that call. It is not flattened, and the call count is mock.calls.length, not mock.calls itself.",
+    "sources": [
+      "https://vitest.dev/api/mock.html#mock-calls"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-vi-mock-hoisting-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "This Vitest file fails before any test runs with a mocking error caused by \"ReferenceError: Cannot access 'mockFetch' before initialization\". What is the cause and the fix?",
+    "code": "import { fetchUser } from './api'\n\nconst mockFetch = vi.fn(() => 'mocked')\nvi.mock('./api', () => ({ fetchUser: mockFetch }))",
+    "options": [
+      "vi.mock only works with default exports; export fetchUser as default",
+      "The mock factory must be async; add async to the arrow function",
+      "vi.mock is hoisted above the imports and the const, so the factory runs before mockFetch exists; create the mock with vi.hoisted() instead",
+      "Imports cannot be mocked in ESM; use require('./api') instead"
+    ],
+    "answer": 2,
+    "explanation": "Vitest moves vi.mock calls to the top of the file so the mock is in place before './api' is imported, which means the factory runs before the const line. Declaring the mock with const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() })) moves it up too; default exports, async factories and require are unrelated.",
+    "sources": [
+      "https://vitest.dev/api/vi.html#vi-mock",
+      "https://vitest.dev/api/vi.html#vi-hoisted"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-spyon-default-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "What does this Vitest snippet log?",
+    "code": "const obj = { greet: (name) => 'hi ' + name }\nconst spy = vi.spyOn(obj, 'greet')\nconsole.log(obj.greet('Ada'), spy.mock.calls.length)",
+    "options": [
+      "hi Ada 1",
+      "undefined 1",
+      "hi Ada 0",
+      "undefined 0"
+    ],
+    "answer": 0,
+    "explanation": "vi.spyOn wraps the existing method and still calls the original implementation unless you give it a mock implementation, while also recording the call. It does not replace the method with a function that returns undefined.",
+    "sources": [
+      "https://vitest.dev/api/vi.html#vi-spyon"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-fake-timers-debounce-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "A search input calls the API 300 ms after the user stops typing. With vi.useFakeTimers() enabled, what should the test do after typing so that the debounced call happens without actually waiting?",
+    "options": [
+      "await new Promise((r) => setTimeout(r, 300))",
+      "vi.setSystemTime(Date.now() + 300)",
+      "vi.restoreAllMocks()",
+      "vi.advanceTimersByTime(300)"
+    ],
+    "answer": 3,
+    "explanation": "vi.advanceTimersByTime(300) moves the fake clock forward and runs the timers that become due, including the debounced callback. A real setTimeout never fires while timers are faked, setSystemTime only changes the date without running pending timers, and restoreAllMocks does not touch timers.",
+    "sources": [
+      "https://vitest.dev/api/vi.html#vi-advancetimersbytime"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-user-event-await-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "This test is flaky: sometimes the assertion runs before the counter updates. What is the most likely fix?",
+    "code": "test('increments', () => {\n  const user = userEvent.setup()\n  render(<Counter />)\n  user.click(screen.getByRole('button', { name: 'Add' }))\n  expect(screen.getByText('Count: 1')).toBeInTheDocument()\n})",
+    "options": [
+      "Replace getByRole with getByTestId",
+      "Make the test async and await user.click(...), because user-event APIs return promises",
+      "Call userEvent.setup() inside a beforeAll hook",
+      "Wrap render() in act() manually"
+    ],
+    "answer": 1,
+    "explanation": "In user-event v14 every interaction returns a promise, so without await the assertion can run before the click and the re-render finish. The query type, where setup() is called and an extra act() around render do not change that ordering problem.",
+    "sources": [
+      "https://testing-library.com/docs/user-event/intro"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-playwright-web-first-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "In Playwright, which assertion is least likely to be flaky when the 'Saved' toast appears a moment after clicking Save?",
+    "options": [
+      "expect(await page.getByText('Saved').isVisible()).toBe(true)",
+      "await page.waitForTimeout(2000); expect(await page.getByText('Saved').count()).toBe(1)",
+      "await expect(page.getByText('Saved')).toBeVisible()",
+      "expect(await page.content()).toContain('Saved')"
+    ],
+    "answer": 2,
+    "explanation": "Web-first assertions such as toBeVisible() retry until the condition holds or the timeout expires. isVisible() and page.content() check only once, and a fixed waitForTimeout is both slow and still flaky when the app is slower than expected.",
+    "sources": [
+      "https://playwright.dev/docs/test-assertions",
+      "https://playwright.dev/docs/best-practices"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-shared-state-flaky-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "A unit test passes when run alone but fails when the whole file runs, and the failure depends on test order. What is the most likely cause?",
+    "options": [
+      "State leaks between tests, such as a module-level variable, a mock implementation or fake timers that are not reset in afterEach",
+      "The test runner has too little memory and needs a larger heap",
+      "The test uses getByRole instead of getByTestId",
+      "The assertion library compares objects by reference"
+    ],
+    "answer": 0,
+    "explanation": "Order-dependent failures are the classic sign that one test leaves shared state behind for the next one, so reset mocks, timers and module state in afterEach and keep each test independent. Memory limits, query choice and reference comparison would not make the result depend on which tests ran first.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-test-playwright-auth-state-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "Your Playwright suite logs in through the UI at the start of all 200 tests, which makes it slow and puts load on the auth service. What does Playwright recommend?",
+    "options": [
+      "Disable authentication in the app whenever the test environment variable is set",
+      "Run all tests in a single worker so the login happens only once",
+      "Share one browser page between all tests through a global variable",
+      "Log in once in a setup project, save the browser storage state to a file, and reuse it in tests through the storageState option"
+    ],
+    "answer": 3,
+    "explanation": "Playwright's authentication guide recommends authenticating once in a setup project, saving storageState (cookies and local storage) and loading it in every test so each test starts already logged in but still isolated. Disabling auth stops testing the real flow, a single worker removes parallelism, and a shared page breaks test isolation.",
+    "sources": [
+      "https://playwright.dev/docs/auth"
+    ],
+    "needsReview": false
+  }
+]

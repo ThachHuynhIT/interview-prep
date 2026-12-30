@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import { btn, Card, Loading } from '@/components/ui'
 import { QUESTIONS } from '@/lib/content'
+import { MCQS } from '@/lib/mcq'
 import { dayString } from '@/lib/dates'
 import { weakCardIds } from '@/lib/progress'
 import { buildQueue } from '@/lib/queue'
@@ -57,10 +58,11 @@ export function Dashboard() {
         </Link>
       </Card>
 
-      <nav aria-label="Ôn tập nhanh" className="grid grid-cols-3 gap-2">
+      <nav aria-label="Ôn tập nhanh" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           { href: '/flashcards/?mode=weak', label: 'Thẻ yếu', sub: `${view.weak} thẻ` },
           { href: '/flashcards/?mode=starred', label: 'Đánh dấu ⭐', sub: `${data.starred.length} câu` },
+          { href: '/quiz/', label: 'Trắc nghiệm', sub: `${Object.keys(data.mcq).length}/${MCQS.length} câu` },
           { href: '/progress/', label: 'Tiến độ', sub: 'xem chi tiết' },
         ].map((l) => (
           <Link key={l.href} href={l.href} className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-border bg-surface px-1 text-center hover:border-accent">

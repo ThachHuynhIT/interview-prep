@@ -1,0 +1,217 @@
+[
+  {
+    "id": "mcq-sd-typeahead-debounce-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "A search autocomplete sends one API request per keystroke and overloads the backend. Which technique is the standard first fix?",
+    "options": [
+      "Throttle the input so a request is sent at most once every 5 seconds no matter what the user types",
+      "Debounce the input so a request is sent only after the user pauses typing for a short delay (e.g. ~300 ms)",
+      "Send the request only when the input loses focus",
+      "Prefetch every possible suggestion when the page loads"
+    ],
+    "answer": 1,
+    "explanation": "Debouncing waits until typing pauses, so a fast typist triggers one request instead of one per key. A long throttle makes suggestions feel stale, waiting for blur defeats the purpose of autocomplete, and prefetching everything does not scale.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Debounce"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-typeahead-race-condition-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "In a typeahead, the user types \"rea\" then \"react\". Sometimes the list shows results for \"rea\" even though \"react\" is in the box. What is the most likely cause and fix?",
+    "options": [
+      "The browser cache is serving old data; disable HTTP caching for the endpoint",
+      "React batches state updates; wrap setState in flushSync",
+      "The slower \"rea\" response arrived after the \"react\" response; abort the previous request (AbortController) or ignore responses that are not for the latest query",
+      "The input is uncontrolled; switching to a controlled input fixes the ordering"
+    ],
+    "answer": 2,
+    "explanation": "Network responses can arrive out of order, so an older request can overwrite newer results. Cancelling the in-flight request with AbortController or discarding stale responses fixes it; caching, batching and controlled inputs do not change response ordering.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-infinite-scroll-trigger-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "What is the recommended way to detect when the user is near the bottom of an infinite-scrolling feed so the next page can be loaded?",
+    "options": [
+      "Observe a sentinel element at the end of the list with IntersectionObserver",
+      "Call getBoundingClientRect() on every item inside a scroll event listener",
+      "Poll document.body.scrollHeight with setInterval every 100 ms",
+      "Load the next page whenever the mouse moves over the list"
+    ],
+    "answer": 0,
+    "explanation": "IntersectionObserver reports asynchronously when the sentinel becomes visible, without running layout-heavy code on every scroll event. Measuring items on each scroll or polling forces repeated layout work, and mouse movement is unrelated to scroll position.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-i18n-plural-rules-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "While adding i18n, you use Intl.PluralRules to pick the right message variant. What does this log?",
+    "code": "const rules = new Intl.PluralRules('en-US')\nconsole.log([0, 1, 2].map((n) => rules.select(n)))",
+    "options": [
+      "['zero', 'one', 'two']",
+      "['other', 'one', 'other']",
+      "['zero', 'one', 'other']",
+      "['many', 'one', 'many']"
+    ],
+    "answer": 1,
+    "explanation": "English only has the plural categories \"one\" and \"other\", so 0 and 2 both map to \"other\". Categories such as \"zero\", \"two\" or \"many\" exist only in languages that use them, which is exactly why hard-coding n === 1 checks breaks in other locales.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-feed-virtualization-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "A feed keeps every loaded post in the DOM. After scrolling through ~5,000 posts, scrolling becomes janky and memory is high. Which change addresses the root cause?",
+    "options": [
+      "Wrap each post component in React.memo",
+      "Increase the page size so fewer network requests are made",
+      "Move the feed data from React state into a global store",
+      "Virtualize (window) the list so only the posts near the viewport are rendered as DOM nodes"
+    ],
+    "answer": 3,
+    "explanation": "The problem is the sheer number of DOM nodes; virtualization keeps the DOM size roughly constant regardless of how many items are loaded. React.memo reduces re-renders but not DOM size, and page size or state location do not change how many nodes are mounted.",
+    "sources": [
+      "https://web.dev/articles/virtualize-long-lists-react-window"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-swr-cache-control-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "A response is cached with `Cache-Control: max-age=60, stale-while-revalidate=300`. A request for it arrives 90 seconds after the response was received. What happens?",
+    "options": [
+      "The cache blocks the request until it has fetched a fresh response from the origin",
+      "The cache returns the stale response immediately and revalidates it in the background",
+      "The cached response is discarded and the browser shows a network error if offline",
+      "The cached response is served without any revalidation until 360 seconds have passed"
+    ],
+    "answer": 1,
+    "explanation": "After max-age (60 s) the response is stale, but within the extra 300 s window the cache may serve it immediately while refreshing it in the background. A blocking revalidation is only required once that window has also passed.",
+    "sources": [
+      "https://web.dev/articles/stale-while-revalidate",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-live-dashboard-transport-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "A read-only dashboard must show price updates pushed by the server. The client never sends data back over the channel. Which transport is the simplest good fit?",
+    "options": [
+      "Server-Sent Events via EventSource, which streams server-to-client messages over HTTP and reconnects automatically",
+      "A WebSocket, because it is the only way for a server to push data to a browser",
+      "Short polling with fetch every 100 ms",
+      "WebRTC data channels between the browser and the server"
+    ],
+    "answer": 0,
+    "explanation": "For one-way server-to-client updates, SSE is simpler than WebSockets and has built-in reconnection. WebSockets also work but are not the only push option and add bidirectional complexity; aggressive polling wastes requests and WebRTC is designed for peer-to-peer connections.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/EventSource"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-filter-state-url-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "On a product list page, users want to share a link that opens the list with the same search text, filters and sort order. Where should that state live?",
+    "options": [
+      "In component state inside the list component",
+      "In localStorage, read on page load",
+      "In the URL query string (e.g. ?q=shoes&sort=price), read and written via URLSearchParams or the router",
+      "In a global store such as Redux or Zustand"
+    ],
+    "answer": 2,
+    "explanation": "Only state encoded in the URL travels with a shared link and survives reloads and back/forward navigation. Component state and global stores are lost on reload, and localStorage is per browser, so the recipient would not see the sender's filters.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-analytics-send-on-hide-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "Your analytics layer batches events and must flush them reliably when the user leaves or closes the tab, including on mobile. What is the recommended approach?",
+    "options": [
+      "Send a synchronous XMLHttpRequest in the unload event",
+      "Call navigator.sendBeacon() when the visibilitychange event fires with document.visibilityState === 'hidden'",
+      "Flush with a normal fetch() inside a setTimeout in beforeunload",
+      "Store the events in a cookie so the server reads them on the next visit"
+    ],
+    "answer": 1,
+    "explanation": "sendBeacon queues a small POST that the browser delivers even after the page is gone, and visibilitychange to hidden is the last event reliably fired on mobile. unload/beforeunload often do not fire on mobile, synchronous XHR blocks navigation, and cookies bloat every request and delay data until a return visit.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-offline-sync-conflicts-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "In an offline-first notes app (data in IndexedDB, changes queued and synced later), a user edits the same note on two devices while both are offline. Which sync strategy avoids silently losing one of the edits?",
+    "options": [
+      "Last write wins, using each device's local clock to decide which edit is newer",
+      "Store notes in localStorage so the browser synchronizes them across devices",
+      "Disable editing whenever the device is offline",
+      "Send each change with the revision it was based on; the server detects outdated revisions and the client merges or asks the user to resolve the conflict"
+    ],
+    "answer": 3,
+    "explanation": "Tracking the base revision lets the server detect concurrent edits instead of overwriting one, so they can be merged or surfaced to the user. Last-write-wins discards data and depends on unreliable device clocks, localStorage is not synchronized across devices, and blocking offline edits defeats the offline-first goal.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-micro-frontends-fit-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "Which situation best justifies adopting a micro-frontend architecture?",
+    "options": [
+      "A team of three developers wants faster local builds",
+      "You want the app to load faster for end users",
+      "Several autonomous teams own distinct areas of a large product and are blocked by a single shared release process",
+      "You want to try the newest React version on one page"
+    ],
+    "answer": 2,
+    "explanation": "Micro-frontends mainly solve an organizational problem: independent teams that need to build and deploy separately. They add runtime overhead, duplicated dependencies and consistency work, so they rarely make apps faster for users and are overkill for a small team or a one-off experiment.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sd-design-system-breaking-change-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "Your shared component library, used by many product teams, needs a breaking change to the Button API. What is the most responsible way to ship it?",
+    "options": [
+      "Deprecate the old API with console warnings in a minor release, then remove it in a new major version and provide a migration guide or codemod",
+      "Release it as a patch version so every team picks it up automatically",
+      "Change the component in place and fix any broken apps after they report bugs",
+      "Copy the component into a new package and let teams decide whether to switch, with no plan to retire the old one"
+    ],
+    "answer": 0,
+    "explanation": "Under semantic versioning a breaking change belongs in a major version, and a prior deprecation period plus migration tooling lets teams upgrade on their own schedule. A patch release or in-place change breaks consumers unexpectedly, and an unmanaged fork leaves two components to maintain indefinitely.",
+    "sources": [],
+    "needsReview": false
+  }
+]

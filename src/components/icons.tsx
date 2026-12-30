@@ -30,3 +30,6 @@ export const MonitorIcon = (p: SVGProps<SVGSVGElement>) => (
 export const ChartIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M4 20h16" /><path d="M7 16v-5M12 16V6M17 16v-8" /></svg>
 )
+export const QuizIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m8 12 2.5 2.5L16 9" /></svg>
+)

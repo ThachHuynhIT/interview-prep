@@ -10,7 +10,7 @@ export interface DayCount {
 }
 
 /** Answers per day (scheduled + practice) for the last `days` days, oldest first, ending today. */
-export function activityByDay(reviews: readonly ReviewLogEntry[], today: string, days = 30): DayCount[] {
+export function activityByDay(reviews: readonly { day: string }[], today: string, days = 30): DayCount[] {
   const counts = new Map<string, number>()
   for (const r of reviews) counts.set(r.day, (counts.get(r.day) ?? 0) + 1)
   return Array.from({ length: days }, (_, i) => {
@@ -23,7 +23,7 @@ export function activityByDay(reviews: readonly ReviewLogEntry[], today: string,
  * Study streaks in days. The current streak is still alive if the last study day was
  * yesterday (today is not over yet); it is 0 once a full day has been missed.
  */
-export function streaks(reviews: readonly ReviewLogEntry[], today: string): { current: number; best: number } {
+export function streaks(reviews: readonly { day: string }[], today: string): { current: number; best: number } {
   const days = [...new Set(reviews.map((r) => r.day))].filter((d) => d <= today).sort()
   let best = 0
   let run = 0

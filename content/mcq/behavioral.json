@@ -1,0 +1,130 @@
+[
+  {
+    "id": "mcq-beh-star-action-focus-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "You answer \"Tell me about a time you solved a difficult bug\" using the STAR method. What should the Action part focus on?",
+    "options": [
+      "A detailed description of the company and the product",
+      "What the whole team did, described mostly with \"we\"",
+      "The specific steps you personally took and why you chose them",
+      "How you felt about the situation at the time"
+    ],
+    "answer": 2,
+    "explanation": "Interviewers use the Action part to understand your own contribution and decision-making, so describe your steps with \"I\" and explain your reasoning. Company background belongs briefly in the Situation, a \"we\"-only story hides your role, and feelings do not show what you did.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-tell-me-about-yourself-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Which structure is usually the strongest answer to \"Tell me about yourself\" in a frontend engineering interview?",
+    "options": [
+      "A full chronological life story starting from school",
+      "Reading your CV aloud line by line",
+      "Mostly personal details such as family and hobbies",
+      "A 1-2 minute summary: your current role and strengths, a relevant past highlight, and why this role is your next step"
+    ],
+    "answer": 3,
+    "explanation": "A short present-past-future pitch tailored to the job gives the interviewer a clear, relevant overview and invites follow-up questions. A long life story or CV recitation wastes time on details they already have, and personal details are not what the question is assessing.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-biggest-weakness-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Which is the best approach to \"What is your biggest weakness?\"",
+    "options": [
+      "Name a genuine weakness that is not critical for the role and explain the concrete steps you are taking to improve it",
+      "Say \"I'm a perfectionist\" or \"I work too hard\"",
+      "Say you do not have any real weaknesses",
+      "Name a weakness in a core skill of the job without saying how you are addressing it"
+    ],
+    "answer": 0,
+    "explanation": "Interviewers look for self-awareness and a growth mindset, which an honest weakness plus a concrete improvement plan demonstrates. Disguised strengths and \"no weaknesses\" sound evasive, while an unaddressed gap in a core skill raises a red flag.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-technical-disagreement-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "A teammate insists on a state-management approach you believe will cause problems. In an interview, which response shows the best way you would handle it?",
+    "options": [
+      "Implement your own approach in your part of the code so the results speak for themselves",
+      "Discuss it one-on-one, understand their reasoning, compare trade-offs with evidence (e.g. a small prototype), and if you still disagree, involve the tech lead and commit to the decision",
+      "Agree in the meeting to avoid conflict, then raise your concerns in a retrospective later",
+      "Escalate to your manager immediately so they can decide"
+    ],
+    "answer": 1,
+    "explanation": "This shows respect, curiosity and evidence-based decision-making, with a clear path to resolution and commitment afterwards. Going your own way fragments the codebase, staying silent lets a known risk proceed, and escalating before talking to the teammate skips the most direct step.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-mistake-story-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Asked \"Tell me about a mistake you made at work\", which answer is most likely to impress the interviewer?",
+    "options": [
+      "A story where the problem was mainly caused by QA or another team",
+      "A very minor mistake, such as a typo in a commit message, so there is no risk",
+      "A real mistake you owned, how you fixed the impact quickly, and the process change you introduced so it would not happen again",
+      "Saying you are careful enough that you have never made a significant mistake"
+    ],
+    "answer": 2,
+    "explanation": "Ownership, remediation and prevention are exactly what this question tests. Blaming others signals low accountability, a trivial example avoids the question, and claiming no mistakes is not credible.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-unclear-requirements-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "You receive a ticket with unclear and incomplete requirements and the deadline is close. Which approach is best to describe in an interview?",
+    "options": [
+      "Ask targeted clarifying questions, write down your assumptions, confirm them with the stakeholder, and ship a small first version early to get feedback",
+      "Wait until someone provides complete requirements before starting",
+      "Build what you think is best and present it at the deadline",
+      "Implement every possible interpretation so at least one is correct"
+    ],
+    "answer": 0,
+    "explanation": "Clarifying, documenting assumptions and iterating early reduces the risk of building the wrong thing while still making progress. Waiting stalls delivery, building in isolation risks a late surprise, and covering every interpretation wastes effort.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-disagree-with-manager-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "Your manager decides to ship a feature without the automated tests you think are necessary. After you have explained the risks with concrete data, the decision stands. What is the most professional next step?",
+    "options": [
+      "Go to your manager's manager to get the decision reversed",
+      "Commit to the decision, propose a mitigation such as monitoring or a follow-up ticket for the tests, and keep your concerns documented",
+      "Comply but tell the team you think the decision is wrong",
+      "Quietly delay the release until you have written the tests yourself"
+    ],
+    "answer": 1,
+    "explanation": "\"Disagree and commit\" shows you can voice concerns with evidence and then support a team decision, while still reducing risk through mitigation. Going over your manager's head or undermining the decision damages trust, and secretly delaying the release ignores an agreed plan.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-beh-unrealistic-deadline-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "A non-technical stakeholder asks for a large feature by a date your estimate says is not achievable. What is the best response?",
+    "options": [
+      "Say yes and plan to work overtime to make it happen",
+      "Refuse, since the estimate shows it cannot be done",
+      "Agree to the date and quietly skip testing to save time",
+      "Explain the estimate in plain language and offer options, such as a smaller first release by that date or the full scope at a later date"
+    ],
+    "answer": 3,
+    "explanation": "Presenting trade-offs between scope and time lets the stakeholder make an informed decision and keeps trust on both sides. Silently over-committing or cutting quality creates hidden risk, and a flat refusal ends the conversation without helping the business goal.",
+    "sources": [],
+    "needsReview": false
+  }
+]

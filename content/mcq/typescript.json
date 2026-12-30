@@ -1,0 +1,286 @@
+[
+  {
+    "id": "mcq-ts-unknown-vs-any-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "You parse JSON from an external API and want the compiler to force you to check the value before using it. Which type should the parsed value have?",
+    "options": [
+      "any",
+      "never",
+      "unknown",
+      "object"
+    ],
+    "answer": 2,
+    "explanation": "unknown accepts any value but forbids property access or calls until you narrow it, so the compiler forces a check. any turns type checking off entirely, never means no value is possible, and object wrongly assumes a non-null object even though JSON can also be a string, number, boolean or null.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-declaration-merging-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "Given the code below, which statement is correct?",
+    "code": "interface Box { a: number }\ninterface Box { b: string }\n\nconst box: Box = { a: 1 };",
+    "options": [
+      "The second declaration is a duplicate identifier error",
+      "The second declaration replaces the first, so the code compiles",
+      "The declarations merge, so the code compiles because b is optional",
+      "The declarations merge into { a: number; b: string }, so the assignment fails because b is missing"
+    ],
+    "answer": 3,
+    "explanation": "Interfaces with the same name are merged, so Box requires both a and b and the object literal is missing b. Type aliases cannot be declared twice; that would be a duplicate identifier error.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/declaration-merging.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-optional-param-type-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "With strictNullChecks on, what is the type of x inside this function?",
+    "code": "function format(x?: number) {\n  // what is the type of x here?\n}",
+    "options": [
+      "number",
+      "number | undefined",
+      "number | null",
+      "number | null | undefined"
+    ],
+    "answer": 1,
+    "explanation": "An optional parameter can be omitted, so its type inside the function includes undefined. It does not include null; passing null explicitly would be an error under strictNullChecks.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/functions.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-partial-update-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "An updateUser(id, changes) function should accept any subset of the User fields. Which type fits the changes parameter?",
+    "options": [
+      "Required<User>",
+      "Readonly<User>",
+      "Partial<User>",
+      "Record<keyof User, unknown>"
+    ],
+    "answer": 2,
+    "explanation": "Partial<User> makes every property optional, so callers can pass only the fields they change. Required makes all fields mandatory, Readonly only prevents reassignment, and Record<keyof User, unknown> still requires every key and loses the field types.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-excess-property-check-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "Which line produces a compile error?",
+    "code": "interface Point { x: number; y: number }\n\nconst p1: Point = { x: 1, y: 2, z: 3 }; // line A\nconst tmp = { x: 1, y: 2, z: 3 };\nconst p2: Point = tmp;                  // line B",
+    "options": [
+      "Only line A",
+      "Only line B",
+      "Both line A and line B",
+      "Neither line"
+    ],
+    "answer": 0,
+    "explanation": "Object literals assigned directly to a typed target get an excess property check, so the extra z on line A is an error. Line B is fine because of structural typing: tmp has at least x and y, and extra properties are allowed when assigning a variable.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+      "https://www.typescriptlang.org/docs/handbook/type-compatibility.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-satisfies-vs-annotation-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What are the types of a.port and b.port?",
+    "code": "const a = { port: 3000 } satisfies Record<string, number | string>;\nconst b: Record<string, number | string> = { port: 3000 };",
+    "options": [
+      "a.port is number | string; b.port is number",
+      "a.port is number; b.port is number | string",
+      "Both are number",
+      "Both are number | string"
+    ],
+    "answer": 1,
+    "explanation": "satisfies checks the value against the type but keeps the narrower inferred type, so a.port stays number. A type annotation replaces the inferred type, so b.port is widened to number | string.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-discriminated-union-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "After the if statement returns, what is the type of s on the last line?",
+    "code": "type Shape =\n  | { kind: 'circle'; r: number }\n  | { kind: 'square'; size: number }\n  | { kind: 'rect'; w: number; h: number };\n\nfunction area(s: Shape) {\n  if (s.kind === 'circle') return Math.PI * s.r ** 2;\n  s; // type here?\n}",
+    "options": [
+      "Shape",
+      "{ kind: 'circle'; r: number }",
+      "{ kind: 'square'; size: number } | { kind: 'rect'; w: number; h: number }",
+      "never"
+    ],
+    "answer": 2,
+    "explanation": "kind is a discriminant, so checking it narrows the union. After the circle branch returns, control-flow analysis removes the circle member and s is the union of the remaining two members.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-keyof-typeof-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What is the type Color?",
+    "code": "const COLORS = { red: '#f00', blue: '#00f' } as const;\ntype Color = keyof typeof COLORS;",
+    "options": [
+      "string",
+      "'#f00' | '#00f'",
+      "{ red: '#f00'; blue: '#00f' }",
+      "'red' | 'blue'"
+    ],
+    "answer": 3,
+    "explanation": "typeof COLORS gets the object's type and keyof takes its keys, giving the union 'red' | 'blue'. To get the values instead you would use (typeof COLORS)[keyof typeof COLORS].",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/keyof-types.html",
+      "https://www.typescriptlang.org/docs/handbook/2/typeof-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-as-const-array-union-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What is the type Role?",
+    "code": "const roles = ['admin', 'user'] as const;\ntype Role = (typeof roles)[number];",
+    "options": [
+      "'admin' | 'user'",
+      "string",
+      "string[]",
+      "readonly ['admin', 'user']"
+    ],
+    "answer": 0,
+    "explanation": "as const makes roles a readonly tuple of literal types, and indexing it with number gives the union of its element types. Without as const the array would be inferred as string[] and Role would be string.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-exhaustive-never-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What is the purpose of the default branch in this switch?",
+    "code": "type Status = 'idle' | 'loading' | 'success' | 'error';\nfunction label(s: Status): string {\n  switch (s) {\n    case 'idle': return 'Idle';\n    case 'loading': return 'Loading';\n    case 'success': return 'Done';\n    default: {\n      const unreachable: never = s;\n      return unreachable;\n    }\n  }\n}",
+    "options": [
+      "It makes the function throw at runtime for unknown values",
+      "It causes a compile error here because 'error' is not handled, and will flag any status added later",
+      "It converts s to an empty string",
+      "It has no effect; never is erased at compile time"
+    ],
+    "answer": 1,
+    "explanation": "In the default branch s is narrowed to the unhandled members, here 'error', which cannot be assigned to never, so the compiler reports the missing case. This exhaustiveness check also catches new union members later; it adds no runtime throw by itself.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-react-change-event-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "How should you type the event parameter of an onChange handler on an <input> in React?",
+    "code": "function handleChange(e: /* ? */) {\n  setValue(e.target.value);\n}\n\n<input onChange={handleChange} />",
+    "options": [
+      "React.ChangeEvent<HTMLInputElement>",
+      "Event",
+      "React.MouseEvent<HTMLInputElement>",
+      "InputEvent"
+    ],
+    "answer": 0,
+    "explanation": "React passes its own synthetic event types, and ChangeEvent<HTMLInputElement> types e.target as the input so e.target.value is a string. The DOM Event and InputEvent types do not match React's handler signature, and MouseEvent is for clicks.",
+    "sources": [
+      "https://react.dev/learn/typescript"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-distributive-conditional-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "What is the type X?",
+    "code": "type ToArray<T> = T extends any ? T[] : never;\ntype X = ToArray<string | number>;",
+    "options": [
+      "(string | number)[]",
+      "never",
+      "string[] | number[]",
+      "[string, number]"
+    ],
+    "answer": 2,
+    "explanation": "A conditional type on a naked type parameter distributes over unions, so it is applied to string and number separately and the results are joined. Wrapping both sides in brackets, [T] extends [any], turns distribution off and gives (string | number)[].",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-infer-empty-tuple-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "What is the type F?",
+    "code": "type First<T> = T extends [infer H, ...unknown[]] ? H : never;\ntype F = First<[]>;",
+    "options": [
+      "undefined",
+      "unknown",
+      "[]",
+      "never"
+    ],
+    "answer": 3,
+    "explanation": "An empty tuple does not match a pattern that needs at least one element, so the false branch is taken and F is never. infer only binds H when the match succeeds; it does not fall back to undefined or unknown.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-branded-types-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "What does the branded UserId type achieve?",
+    "code": "type UserId = string & { readonly __brand: 'UserId' };\nfunction getUser(id: UserId) { /* ... */ }\n\ngetUser('abc');            // ?\ngetUser('abc' as UserId);  // ?",
+    "options": [
+      "Both calls compile, but the first throws at runtime",
+      "The first call is a compile error, so plain strings (or other branded IDs) cannot be passed by mistake; there is no runtime cost",
+      "Both calls are compile errors until you create a UserId class",
+      "It adds a hidden __brand property to the string at runtime"
+    ],
+    "answer": 1,
+    "explanation": "A plain string lacks the __brand member, so the first call fails to compile while the cast, usually done in one validated constructor function, is accepted. The brand exists only in the type system and is erased, so nothing is added at runtime.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/type-compatibility.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-ts-runtime-validation-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "Your code does `const user = (await res.json()) as User;` and later crashes because the API returned a different shape. What is the most robust fix?",
+    "options": [
+      "Replace `as User` with a `: User` annotation on the variable",
+      "Enable strict mode so the compiler checks the JSON response",
+      "Validate the parsed JSON at runtime with a schema or type guard before treating it as User",
+      "Use `as unknown as User` to make the cast explicit"
+    ],
+    "answer": 2,
+    "explanation": "TypeScript types are erased at compile time, so no annotation, cast or compiler flag can check data that arrives at runtime. Validating with a schema library or a type predicate both checks the shape and gives you a correctly narrowed type.",
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+    ],
+    "needsReview": false
+  }
+]

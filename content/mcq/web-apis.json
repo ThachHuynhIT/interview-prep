@@ -1,0 +1,227 @@
+[
+  {
+    "id": "mcq-webapi-fetch-http-error-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "The server responds to this request with HTTP 404. What happens?",
+    "code": "try {\n  const res = await fetch('/api/missing');\n  console.log('resolved', res.ok);\n} catch (e) {\n  console.log('rejected');\n}",
+    "options": [
+      "It logs 'rejected'",
+      "It logs 'resolved true'",
+      "It logs 'resolved false'",
+      "fetch throws synchronously before awaiting"
+    ],
+    "answer": 2,
+    "explanation": "fetch only rejects on network failures or aborts; an HTTP error status still resolves with a Response whose ok is false. You have to check res.ok or res.status yourself and throw if needed.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Response/ok"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-intersection-observer-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "You want to load the next page of a feed when a sentinel element near the bottom of the list scrolls into view. Which API is the best fit?",
+    "options": [
+      "ResizeObserver",
+      "IntersectionObserver",
+      "MutationObserver",
+      "A scroll listener that calls getBoundingClientRect() on every event"
+    ],
+    "answer": 1,
+    "explanation": "IntersectionObserver notifies you asynchronously when an element enters or leaves the viewport, without running code on every scroll event. A scroll handler with getBoundingClientRect works but is costlier, and Resize/MutationObserver track size and DOM changes, not visibility.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-localstorage-strings-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "What does this code log?",
+    "code": "localStorage.setItem('count', 5);\nconsole.log(typeof localStorage.getItem('count'));",
+    "options": [
+      "'string'",
+      "'number'",
+      "'object'",
+      "'undefined'"
+    ],
+    "answer": 0,
+    "explanation": "Web Storage only stores strings, so the number 5 is converted to '5'. To store numbers or objects you serialize them, for example with JSON.stringify, and parse them when reading.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Storage/setItem"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-clipboard-writetext-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "Which statement about navigator.clipboard.writeText() is correct?",
+    "options": [
+      "It synchronously returns true when the text is copied",
+      "It works the same on plain HTTP pages as on HTTPS pages",
+      "It only accepts images, not text",
+      "It returns a Promise and is only available in secure contexts such as HTTPS or localhost"
+    ],
+    "answer": 3,
+    "explanation": "The async Clipboard API returns a Promise that resolves once the text is written, and it is restricted to secure contexts. Browsers may also require a user gesture, so it is normally called from a click handler with error handling.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-abort-error-name-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "What does this code log?",
+    "code": "const controller = new AbortController();\nconst p = fetch('/api/data', { signal: controller.signal })\n  .catch((e) => console.log(e.name));\ncontroller.abort();\nawait p;",
+    "options": [
+      "'TypeError'",
+      "'TimeoutError'",
+      "'AbortError'",
+      "Nothing, because aborted requests resolve with an empty Response"
+    ],
+    "answer": 2,
+    "explanation": "Calling abort() with no reason rejects the fetch with a DOMException named 'AbortError', which you usually ignore instead of showing an error. 'TimeoutError' is what you get from AbortSignal.timeout(), and TypeError is used for network failures.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-resize-observer-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "A chart must redraw whenever its container changes size, including when a sidebar collapses while the window size stays the same. Which approach is the best fit?",
+    "options": [
+      "window.addEventListener('resize', ...)",
+      "ResizeObserver on the container",
+      "MutationObserver on the container's style attribute",
+      "Polling offsetWidth with setInterval every 16 ms"
+    ],
+    "answer": 1,
+    "explanation": "ResizeObserver reports size changes of a specific element no matter what caused them, without polling. The window resize event only fires when the viewport changes, a MutationObserver on the style attribute misses layout-driven size changes, and polling offsetWidth wastes work and can force layout every tick.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-raf-animation-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "Why is requestAnimationFrame preferred over setTimeout(fn, 16) for JavaScript animations?",
+    "options": [
+      "It runs callbacks right before the browser repaints, matches the display refresh rate, and is usually paused in background tabs",
+      "It runs on a separate thread so it never blocks the main thread",
+      "It guarantees exactly 60 callbacks per second on every device",
+      "It runs callbacks as microtasks immediately after the current script"
+    ],
+    "answer": 0,
+    "explanation": "rAF callbacks are synced to the next repaint, which avoids dropped or doubled frames and adapts to 60/120 Hz displays, and most browsers pause them in hidden tabs. They still run on the main thread, and the rate follows the display rather than a fixed 60 fps.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-pushstate-popstate-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "A hand-written client-side router updates the view in a popstate listener. Navigation from the browser's back button works, but clicking app links that call history.pushState() does not update the view. Why?",
+    "options": [
+      "pushState only works for hash URLs",
+      "popstate fires only after the page reloads",
+      "pushState is asynchronous, so the listener runs too late",
+      "pushState does not fire popstate, so the router must render the new route itself after calling it"
+    ],
+    "answer": 3,
+    "explanation": "popstate fires on history traversal such as back and forward, not when you call pushState() or replaceState(). Routers therefore render directly after pushState and use popstate only for traversal.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/History/pushState",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-broadcast-channel-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "When a user logs out in one tab, every other open tab of the same app (same origin) should log out too. Which API is designed for this kind of messaging?",
+    "options": [
+      "BroadcastChannel",
+      "window.postMessage to window.opener",
+      "A Web Worker created in each tab",
+      "history.pushState"
+    ],
+    "answer": 0,
+    "explanation": "BroadcastChannel lets any browsing context or worker on the same origin publish to and subscribe from a named channel, which reaches all open tabs. window.postMessage needs a reference to a specific window, and a dedicated worker belongs to just one tab.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-transferable-buffer-01",
+    "topic": "web-apis",
+    "level": "senior",
+    "question": "What does this code log?",
+    "code": "const buf = new ArrayBuffer(8);\nconst copy = structuredClone(buf, { transfer: [buf] });\n// worker.postMessage(buf, [buf]) behaves the same way\nconsole.log(buf.byteLength, copy.byteLength);",
+    "options": [
+      "8 8",
+      "0 0",
+      "8 0",
+      "0 8"
+    ],
+    "answer": 3,
+    "explanation": "Transferring moves ownership of the underlying memory instead of copying it, so the original ArrayBuffer is detached and reports byteLength 0. This is how large binary data is passed to Web Workers without the cost of a structured copy.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-send-beacon-01",
+    "topic": "web-apis",
+    "level": "senior",
+    "question": "You need to reliably send final analytics when the user leaves or backgrounds the page, including on mobile. Which approach is recommended?",
+    "options": [
+      "Send a synchronous XMLHttpRequest in an unload handler",
+      "Call navigator.sendBeacon() when visibilitychange reports document.visibilityState === 'hidden'",
+      "Use await fetch() inside a beforeunload handler and wait for the response",
+      "Schedule the request with setTimeout in the pagehide handler"
+    ],
+    "answer": 1,
+    "explanation": "sendBeacon queues a small POST that the browser delivers even after the page goes away, and visibilitychange to 'hidden' is the last event you can rely on, especially on mobile. unload often never fires on mobile, synchronous XHR blocks navigation, and timers or awaited requests may be cut off.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-webapi-request-idle-callback-01",
+    "topic": "web-apis",
+    "level": "senior",
+    "question": "Which task is the best fit for requestIdleCallback?",
+    "options": [
+      "Applying style changes for a drag animation",
+      "Updating the DOM in response to a key press",
+      "Sending low-priority analytics in small chunks while deadline.timeRemaining() is above zero",
+      "Running a critical fetch needed for the first render"
+    ],
+    "answer": 2,
+    "explanation": "Idle callbacks are for low-priority, interruptible work that checks the deadline and yields. DOM changes are discouraged in them because they may run at unpredictable times (use requestAnimationFrame instead), and urgent work should not wait for idle time, which may never come on a busy page without a timeout.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Background_Tasks_API"
+    ],
+    "needsReview": false
+  }
+]

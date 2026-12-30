@@ -5,7 +5,7 @@ Chạy tĩnh hoàn toàn, không backend, không gọi API AI. Dữ liệu học
 
 **Bản online:** https://thachhuynhit.github.io/interview-prep/
 
-> Đã có: ngân hàng câu hỏi, flashcard SM-2 với 4 chế độ ôn (theo lịch, thẻ yếu, đã đánh dấu, ôn tự do), trang tiến độ, sao lưu/khôi phục.
+> Đã có: ngân hàng câu hỏi tự luận, **trắc nghiệm** (ngẫu nhiên / chưa làm / câu đang sai, có giải thích), flashcard SM-2 với 4 chế độ ôn, trang tiến độ, sao lưu/khôi phục.
 > Sắp làm: phỏng vấn thử + kho STAR, luyện code.
 
 ## Chạy trên máy
@@ -70,6 +70,11 @@ Quy tắc (script `pnpm validate:content` và test sẽ báo lỗi nếu sai):
   MDN, react.dev, nextjs.org, web.dev, typescriptlang.org, threejs.org, w3.org, OWASP, Testing Library, Vitest, Playwright, developer.chrome.com, WHATWG, TC39.
 - Câu nào chưa chắc đúng hoặc phụ thuộc phiên bản thì đặt `"needsReview": true`; app sẽ gắn nhãn “cần kiểm tra”.
 - Thêm chủ đề mới: thêm vào `src/lib/topics.ts`, `scripts/validate-content.mts` và import trong `src/lib/content.ts`.
+
+## Trắc nghiệm
+
+Câu trắc nghiệm nằm ở `content/mcq/<chủ-đề>.json`: `id` bắt đầu bằng `mcq-`, đúng 4 `options`, `answer` là vị trí đáp án đúng (0–3),
+`explanation` giải thích vì sao. App xáo trộn thứ tự đáp án mỗi lần hiện. Phím tắt `1`–`4` hoặc `A`–`D`, `Enter` sang câu tiếp.
 
 ## Flashcard (SM-2)
 

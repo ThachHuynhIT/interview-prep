@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import { btn, Card, Loading } from '@/components/ui'
 import { QUESTIONS } from '@/lib/content'
+import { MCQS } from '@/lib/mcq'
+import { quizAccuracy } from '@/lib/quiz'
 import { addDays, dayString } from '@/lib/dates'
 import { activityByDay, dueForecast, streaks, weakCardIds, weakTopics } from '@/lib/progress'
 import { topicStats } from '@/lib/stats'
@@ -26,11 +28,15 @@ export function Progress() {
     if (!data) return null
     const ids = QUESTIONS.map((q) => q.id)
     const stats = topicStats(QUESTIONS, data, today)
-    const activity = activityByDay(data.reviews, today, 30)
+    // Activity and streaks count both flashcard answers and quiz answers.
+    const studyLog = [...data.reviews, ...data.mcqLog]
+    const activity = activityByDay(studyLog, today, 30)
     return {
       stats,
       activity,
-      streak: streaks(data.reviews, today),
+      streak: streaks(studyLog, today),
+      quiz: quizAccuracy(MCQS, data.mcq),
+      quizWrong: MCQS.filter((q) => data.mcq[q.id] && !data.mcq[q.id].lastCorrect).length,
       weak: weakTopics(QUESTIONS, data.reviews, today),
       forecast: dueForecast(data.cards, new Set(ids), today, 7),
       weakCards: weakCardIds(data.cards, data.reviews, ids).length,
@@ -42,13 +48,13 @@ export function Progress() {
 
   if (!data || !v) return <Loading />
   const maxForecast = Math.max(1, ...v.forecast.map((f) => f.count))
-  const empty = data.reviews.length === 0
+  const empty = data.reviews.length === 0 && data.mcqLog.length === 0
 
   return (
     <div className="space-y-5">
       {empty && (
         <Card>
-          <p>Chưa có lượt ôn nào. Ôn vài thẻ flashcard, số liệu sẽ xuất hiện ở đây.</p>
+          <p>Chưa có lượt ôn nào. Ôn vài thẻ flashcard hoặc làm trắc nghiệm, số liệu sẽ xuất hiện ở đây.</p>
           <Link href="/flashcards/" className={`${btn.base} ${btn.primary} mt-3`}>
             Mở flashcard
           </Link>
@@ -122,6 +128,48 @@ export function Progress() {
           </ul>
         </Card>
       </div>
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Trắc nghiệm theo chủ đề</h2>
+          {v.quizWrong > 0 && (
+            <Link href="/quiz/?mode=wrong" className={`${btn.base} ${btn.primary} px-3`}>
+              Làm lại {v.quizWrong} câu sai
+            </Link>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-muted">Tỉ lệ đúng trên mọi lượt trả lời, chủ đề yếu nhất trước.</p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-1.5 font-normal">Chủ đề</th>
+                <th className="py-1.5 text-right font-normal">Đã làm</th>
+                <th className="py-1.5 text-right font-normal">Đúng</th>
+                <th className="py-1.5">
+                  <span className="sr-only">Làm</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.quiz.map((a) => (
+                <tr key={a.topic} className="border-t border-border">
+                  <td className="py-1.5 pr-2">{topicLabel(a.topic)}</td>
+                  <td className="py-1.5 text-right tabular-nums">
+                    {a.answered}/{a.total}
+                  </td>
+                  <td className="py-1.5 text-right tabular-nums">{a.attempts ? `${Math.round((a.right / a.attempts) * 100)}%` : '–'}</td>
+                  <td className="py-1 pl-2 text-right">
+                    <Link href={`/quiz/?topic=${a.topic}`} className="inline-flex min-h-10 items-center px-2 text-accent underline underline-offset-2" aria-label={`Làm trắc nghiệm ${topicLabel(a.topic)}`}>
+                      Làm
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       <Card>
         <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -1,0 +1,224 @@
+[
+  {
+    "id": "mcq-html-button-default-submit-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "A form contains <button onclick=\"openHelp()\">Help</button> with no type attribute. What happens when the user clicks it?",
+    "options": [
+      "Only openHelp() runs, because buttons do nothing by default",
+      "openHelp() runs and then the form is submitted, because a button's default type inside a form is submit",
+      "The form is reset, because a button without a type acts as type=\"reset\"",
+      "Nothing runs until the button is given role=\"button\""
+    ],
+    "answer": 1,
+    "explanation": "A <button> without a type attribute defaults to type=\"submit\", so clicking it submits its form after the click handler runs. Add type=\"button\" for buttons that should not submit. The reset type must be set explicitly, and <button> already has the button role.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-label-for-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "What do you get from writing <label for=\"email\">Email</label><input id=\"email\" type=\"email\">?",
+    "options": [
+      "Only a visual caption; screen readers ignore the label",
+      "The label text is used as the input's placeholder",
+      "The input gets \"Email\" as its accessible name, and clicking the label focuses the input",
+      "The input becomes required"
+    ],
+    "answer": 2,
+    "explanation": "A label associated through for/id gives the control its accessible name and makes the label clickable, which focuses or activates the control and enlarges its hit area. It does not change the placeholder or add validation such as required.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/label"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-viewport-meta-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "Your responsive CSS works when you resize a desktop window, but on phones the page looks like a zoomed-out desktop site. What is most likely missing from the <head>?",
+    "options": [
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "<meta charset=\"utf-8\">",
+      "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">",
+      "<meta name=\"description\" content=\"...\">"
+    ],
+    "answer": 0,
+    "explanation": "Without a viewport meta tag, mobile browsers lay the page out on a wide virtual viewport (often about 980px) and scale it down, so media queries for small screens never match. charset controls character encoding, and the other two tags do not affect layout width.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-dataset-read-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "Given <li id=\"row\" data-user-id=\"42\"> and a variable row that references this element, which expression reads the attribute, and what does it return?",
+    "options": [
+      "row.dataset['user-id'], which returns the number 42",
+      "row.dataset.userid, which returns \"42\"",
+      "row.data.userId, which returns the number 42",
+      "row.dataset.userId, which returns the string \"42\""
+    ],
+    "answer": 3,
+    "explanation": "dataset converts the dash-separated attribute name to camelCase, so data-user-id becomes dataset.userId, and values are always strings. dataset['user-id'] and dataset.userid do not match the converted name, and there is no data property on elements.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/dataset"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-async-order-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "The page includes <script async src=\"big.js\"></script> followed by <script async src=\"small.js\"></script>. In which order do they run?",
+    "options": [
+      "Always big.js first, then small.js, because async scripts keep document order",
+      "In whichever order they finish downloading, so small.js may run first",
+      "Both run after DOMContentLoaded, in document order",
+      "Neither runs until the load event fires"
+    ],
+    "answer": 1,
+    "explanation": "async scripts download in parallel and each executes as soon as it is ready, so there is no ordering guarantee and they can run before or after DOMContentLoaded. If order matters, use defer, which keeps document order and runs after parsing finishes.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-inline-module-order-01",
+    "topic": "html",
+    "level": "senior",
+    "question": "These three inline scripts appear in this order in the <body>. In which order are the messages logged?",
+    "code": "<script type=\"module\">console.log('module')</script>\n<script>console.log('classic')</script>\n<script defer>console.log('inline defer')</script>",
+    "options": [
+      "module, classic, inline defer",
+      "classic, module, inline defer",
+      "classic, inline defer, module",
+      "inline defer, classic, module"
+    ],
+    "answer": 2,
+    "explanation": "Module scripts are deferred by default, even inline ones, so 'module' runs after parsing finishes. The defer attribute has no effect on inline classic scripts, so both classic scripts run immediately in document order: 'classic', then 'inline defer'.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-srcset-default-sizes-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "An <img> has srcset=\"a-400.jpg 400w, a-800.jpg 800w, a-1600.jpg 1600w\" and no sizes attribute (and no loading=\"lazy\"). The image is displayed in a 300px-wide sidebar. Why might the browser download a much larger file than needed?",
+    "options": [
+      "Without sizes, the browser assumes the image will be 100vw wide when choosing a candidate",
+      "Browsers always download the largest candidate in srcset",
+      "w descriptors are ignored unless the image is inside <picture>",
+      "The browser measures the image's CSS width before choosing, so the file size depends only on the CSS"
+    ],
+    "answer": 0,
+    "explanation": "With width descriptors, the browser picks a candidate before layout, using sizes to estimate the slot width; when sizes is missing it defaults to 100vw. Adding sizes=\"300px\" (or a media-condition list) tells it the real slot width. Browsers do not always pick the largest file, and srcset works without <picture>.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/sizes",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-dialog-showmodal-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "Which behavior do you get from dialog.showModal() but NOT from dialog.show()?",
+    "options": [
+      "The dialog becomes visible",
+      "The dialog's open attribute is set",
+      "The dialog can be closed with dialog.close()",
+      "The dialog is placed in the top layer with a ::backdrop, the rest of the page becomes inert, and Escape closes it"
+    ],
+    "answer": 3,
+    "explanation": "showModal() opens the dialog in the top layer, renders a ::backdrop, makes content outside it inert and lets Escape close it. show() opens a non-modal dialog; both methods make it visible, set the open attribute and can be closed with close().",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-form-method-dialog-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "An open <dialog> contains <form method=\"dialog\"> with <button value=\"confirm\">OK</button>. What happens when the user clicks OK?",
+    "options": [
+      "The form sends a GET request to the current URL",
+      "The dialog closes and dialog.returnValue becomes \"confirm\", with no network request",
+      "Nothing happens unless a submit event handler calls dialog.close()",
+      "The dialog closes and returnValue becomes \"OK\", the button's text"
+    ],
+    "answer": 1,
+    "explanation": "Submitting a form with method=\"dialog\" closes the dialog instead of navigating, and sets returnValue to the submitter button's value attribute. No request is sent and no JavaScript is needed; the button's text content is not used.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/returnValue",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-iframe-sandbox-escape-01",
+    "topic": "html",
+    "level": "senior",
+    "question": "You embed user-uploaded HTML that is served from your OWN origin in an <iframe>. Which sandbox value is the dangerous one?",
+    "options": [
+      "sandbox=\"\" (empty)",
+      "sandbox=\"allow-scripts\"",
+      "sandbox=\"allow-scripts allow-same-origin\"",
+      "sandbox=\"allow-forms\""
+    ],
+    "answer": 2,
+    "explanation": "If the framed document is same-origin and the sandbox allows both scripts and same-origin, its scripts can reach into the parent and remove the sandbox attribute, so the sandbox gives no real protection. allow-scripts alone keeps the frame in an opaque origin, and an empty sandbox applies every restriction; serving untrusted content from a separate origin is safer still.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-domcontentloaded-order-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "A page has one <script defer src=\"app.js\"> and a large hero <img>. In which order do these happen?",
+    "options": [
+      "DOMContentLoaded, app.js runs, load",
+      "app.js runs, load, DOMContentLoaded",
+      "load, app.js runs, DOMContentLoaded",
+      "app.js runs, DOMContentLoaded, load"
+    ],
+    "answer": 3,
+    "explanation": "Deferred scripts run after the HTML is parsed but before DOMContentLoaded fires. The load event waits for subresources such as images, so it fires last.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/DOMContentLoaded_event",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-html-p-div-parsing-01",
+    "topic": "html",
+    "level": "senior",
+    "question": "A server-rendered template outputs <p><div>Note</div></p>. What DOM does the HTML parser build?",
+    "options": [
+      "A <p> containing a <div>, exactly as written",
+      "<p></p><div>Note</div><p></p>",
+      "A <div> containing a <p>",
+      "The parser drops the <div> tags and builds <p>Note</p>"
+    ],
+    "answer": 1,
+    "explanation": "A <p> cannot contain block elements such as <div>, so the <div> start tag implicitly closes the open <p>. The stray </p> end tag then creates a new empty <p>. This is a common cause of React hydration mismatches when a component renders a <div> inside a <p>.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/p",
+      "https://html.spec.whatwg.org/multipage/parsing.html"
+    ],
+    "needsReview": false
+  }
+]

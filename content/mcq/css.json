@@ -1,0 +1,279 @@
+[
+  {
+    "id": "mcq-css-border-box-width-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "How wide is the .box element's border box (the space it takes up horizontally, excluding margin)?",
+    "code": ".box {\n  box-sizing: border-box;\n  width: 200px;\n  padding: 20px;\n  border: 5px solid black;\n}",
+    "options": [
+      "250px",
+      "200px",
+      "240px",
+      "210px"
+    ],
+    "answer": 1,
+    "explanation": "With box-sizing: border-box, width includes padding and border, so the box is exactly 200px wide and the content area shrinks to 150px. 250px would be the result with the default content-box (200 + 2x20 + 2x5).",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/box-sizing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-highest-specificity-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "Which of these selectors has the highest specificity?",
+    "options": [
+      ".menu .item a",
+      "ul li a.active",
+      "#nav a",
+      "a:hover"
+    ],
+    "answer": 2,
+    "explanation": "#nav a has specificity (1,0,1); one ID beats any number of classes. .menu .item a is (0,2,1), ul li a.active is (0,1,3) and a:hover is (0,1,1), because pseudo-classes count like classes.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-where-zero-specificity-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "Given <div class=\"card\"><p>Hi</p></div>, what color is the paragraph text?",
+    "code": ":where(.card) p { color: red; }\np { color: blue; }",
+    "options": [
+      "Blue, because :where() adds zero specificity, so both selectors are (0,0,1) and the later rule wins",
+      "Red, because a selector that includes a class always beats a type selector",
+      "Red, because :where() gives its argument the specificity of an ID",
+      "It inherits the color of .card, because :where() only matches ancestors"
+    ],
+    "answer": 0,
+    "explanation": ":where() always contributes zero specificity, so :where(.card) p ties with p at (0,0,1) and source order decides: blue wins. If it were :is(.card) p, the class would count and red would win.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:where",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-stacking-context-z-index-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "A modal with position: fixed and z-index: 9999 renders behind a page header with position: sticky and z-index: 10. The modal is rendered inside a wrapper that has transform: translateZ(0) and no z-index. What is the most likely cause?",
+    "options": [
+      "z-index values above 999 are ignored by browsers",
+      "Sticky elements are always painted above fixed elements",
+      "z-index only works on elements with position: absolute",
+      "The transformed wrapper creates a new stacking context, so the modal's z-index only competes inside that wrapper"
+    ],
+    "answer": 3,
+    "explanation": "transform (like opacity < 1, filter, or z-index on a positioned element) creates a stacking context, and children cannot escape it no matter how high their z-index is. The usual fix is to render the modal outside that wrapper (for example with a portal) or use the top layer via <dialog>. The other options are false: z-index has no 999 cap and works on any positioned element.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-absolute-containing-block-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "An element has position: absolute; top: 0; right: 0. What is it positioned relative to?",
+    "options": [
+      "Always the viewport",
+      "Its nearest ancestor whose position is not static (or the initial containing block if there is none)",
+      "Its direct parent, whatever that parent's position value is",
+      "Its normal position in the document flow"
+    ],
+    "answer": 1,
+    "explanation": "Absolutely positioned elements use the nearest positioned ancestor (position other than static) as their containing block, falling back to the initial containing block; ancestors with properties such as transform or filter can also establish it. Being placed relative to its own normal position describes position: relative, and the viewport describes position: fixed.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/position"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-margin-collapse-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "Two block-level siblings sit in normal flow (not inside a flex or grid container). The first has margin-bottom: 20px and the second has margin-top: 30px. What is the vertical gap between them?",
+    "options": [
+      "50px",
+      "20px",
+      "30px",
+      "25px"
+    ],
+    "answer": 2,
+    "explanation": "Adjacent vertical margins of blocks in normal flow collapse into one margin equal to the larger value, so the gap is 30px, not the 50px sum. Margins do not collapse between flex or grid items, which is why the question excludes them.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Box_model/Margin_collapsing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-cheap-animation-properties-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "Which pair of properties can browsers usually animate without triggering layout or paint on every frame?",
+    "options": [
+      "width and height",
+      "top and left",
+      "margin and padding",
+      "transform and opacity"
+    ],
+    "answer": 3,
+    "explanation": "transform and opacity can usually be handled at the compositing stage, so they avoid layout and paint work on each frame. Animating width, height, top, left, margin or padding changes geometry and forces layout, which is much more likely to cause jank.",
+    "sources": [
+      "https://web.dev/articles/animations-guide"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-flex-ellipsis-min-width-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "The .title-text paragraph should be cut off with an ellipsis, but instead the long text pushes the row wider than its container. What is the most common fix?",
+    "code": ".row { display: flex; }\n.title { flex: 1; }\n.title-text {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n/* <div class=\"row\">\n     <div class=\"title\"><p class=\"title-text\">Long text</p></div>\n     <button>Edit</button>\n   </div> */",
+    "options": [
+      "Add min-width: 0 to .title, the flex item that should shrink",
+      "Replace flex: 1 with flex-grow: 2 on .title",
+      "Move text-overflow: ellipsis from .title-text to .row",
+      "Set white-space: normal on .title-text"
+    ],
+    "answer": 0,
+    "explanation": "Flex items default to min-width: auto, which stops .title from shrinking below the width of its unwrapped text, so .title-text never overflows and the ellipsis never shows. Setting min-width: 0 (or overflow: hidden) on .title lets it shrink. flex-grow does not affect shrinking, text-overflow has no effect on .row, and white-space: normal would wrap the text instead of truncating it.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/min-width"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-em-vs-rem-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "The root font size is 16px. What are the computed font-size and padding-left of .child?",
+    "code": "html { font-size: 16px; }\n.parent { font-size: 20px; }\n.child {\n  font-size: 1.5em;\n  padding-left: 2rem;\n}\n/* <div class=\"parent\"><div class=\"child\"></div></div> */",
+    "options": [
+      "font-size 24px, padding-left 32px",
+      "font-size 30px, padding-left 60px",
+      "font-size 24px, padding-left 48px",
+      "font-size 30px, padding-left 32px"
+    ],
+    "answer": 3,
+    "explanation": "For font-size, em is relative to the parent's font size, so 1.5 x 20px = 30px. rem always uses the root element's font size, so 2rem = 2 x 16px = 32px. 60px would be the result of 2em (relative to the element's own 30px font size).",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/length"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-layers-unlayered-wins-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "Given <button id=\"btn\" class=\"btn\">, what color is the button text?",
+    "code": "@layer base, components;\n\n@layer components {\n  #btn { color: red; }\n}\n@layer base {\n  .btn { color: green; }\n}\n.btn { color: blue; }",
+    "options": [
+      "Red, because #btn has the highest specificity",
+      "Green, because base was declared first",
+      "Blue, because unlayered styles beat all layered styles for normal declarations",
+      "Red, because components is the last declared layer"
+    ],
+    "answer": 2,
+    "explanation": "The cascade compares layers before specificity. For normal (non-!important) declarations, styles outside any layer win over every layer, so blue wins even against an ID selector. Among the layers themselves, components would beat base because it comes later in the layer order.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@layer"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-container-query-no-container-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "A card has the rule @container (min-width: 400px) { .card { flex-direction: row; } }, but the rule never applies, even when the card's parent is 600px wide. What is the most likely reason?",
+    "options": [
+      "Container queries only work inside a CSS Grid layout",
+      "No ancestor of .card has container-type (for example inline-size), so there is no query container",
+      "@container only accepts the height feature, not min-width",
+      "Container queries need a JavaScript ResizeObserver polyfill in modern browsers"
+    ],
+    "answer": 1,
+    "explanation": "A size container query only evaluates against an ancestor that has been made a query container with container-type: inline-size or size. Without one, the condition never matches. Container queries work with any layout mode, support width conditions such as min-width, and are supported natively in current browsers.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/container-type"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-grid-three-columns-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "On an element with display: grid, which declaration creates three equal-width columns that share the available space?",
+    "options": [
+      "grid-columns: 3;",
+      "grid-template-rows: 1fr 1fr 1fr;",
+      "columns: 3 1fr;",
+      "grid-template-columns: repeat(3, 1fr);"
+    ],
+    "answer": 3,
+    "explanation": "grid-template-columns: repeat(3, 1fr) defines three tracks that each take one fraction of the free space. grid-template-rows would create rows instead, grid-columns is not a CSS property, and columns belongs to multi-column layout and does not accept fr units.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/grid-template-columns"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-var-invalid-computed-value-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "Which value does .box end up using for its width property?",
+    "code": ":root { --size: 20px; }\n.box {\n  --size: red;\n  width: var(--size, 100px);\n}",
+    "options": [
+      "100px, because the fallback is used when the variable holds an invalid value",
+      "20px, because the browser falls back to the value set on :root",
+      "auto (the initial value), because the declaration becomes invalid at computed-value time",
+      "red is ignored and the whole rule for .box is dropped by the parser"
+    ],
+    "answer": 2,
+    "explanation": "--size: red is a valid custom property value, so var() substitutes it and the fallback is not used (fallbacks only apply when the custom property is undefined or guaranteed-invalid). width: red is then invalid at computed-value time, so width behaves like unset, which for a non-inherited property is its initial value, auto. The parser cannot drop the declaration earlier because it does not know the variable's value at parse time.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/var"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-has-selector-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "What does the selector .card:has(img) match?",
+    "options": [
+      "Every img element that is inside a .card",
+      ".card elements that contain at least one img descendant",
+      ".card elements that are direct children of an img",
+      ".card elements that come right after an img sibling"
+    ],
+    "answer": 1,
+    "explanation": ":has() matches the element it is attached to when the relative selector inside it matches, so .card:has(img) selects cards that contain an img anywhere inside them. To select the images themselves you would write .card img, and a .card that comes right after an img sibling is matched by img + .card.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:has"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-css-dvh-mobile-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "A full-screen hero uses height: 100vh. On mobile browsers its bottom is hidden behind the browser toolbar when the page first loads. Which change best fixes this in modern browsers?",
+    "options": [
+      "Use height: 100dvh so the height follows the currently visible viewport",
+      "Use height: 100% on the hero without changing any ancestors",
+      "Use height: 100vw so the height is based on the screen width",
+      "Use min-height: 100lvh so the hero always uses the largest viewport"
+    ],
+    "answer": 0,
+    "explanation": "On mobile, 100vh matches the large viewport (as if the toolbars were hidden), so content can be cut off while the toolbars are visible. dvh tracks the dynamic viewport as the toolbars show and hide (svh is the stable alternative). lvh is the large viewport, which is exactly the problem, and height: 100% only works if every ancestor has a defined height.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/length"
+    ],
+    "needsReview": false
+  }
+]

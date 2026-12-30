@@ -1,0 +1,244 @@
+[
+  {
+    "id": "mcq-net-401-vs-403-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "A user is logged in with a valid session but tries to open an admin-only page they are not allowed to see. Which HTTP status code should the API return?",
+    "options": [
+      "400 Bad Request",
+      "401 Unauthorized",
+      "405 Method Not Allowed",
+      "403 Forbidden"
+    ],
+    "answer": 3,
+    "explanation": "403 means the server knows who the client is but refuses access to the resource. 401 is for missing or invalid authentication credentials, 400 is for a malformed request, and 405 means the HTTP method is not supported for that URL (some APIs return 404 instead of 403 to hide that the resource exists).",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-event-delegation-target-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "You attach a single click listener to a <ul> to handle clicks on any of its <li> items (event delegation). Inside the handler, which property refers to the element that was actually clicked?",
+    "options": [
+      "event.currentTarget",
+      "event.target",
+      "this, because it always points to the clicked element",
+      "event.relatedTarget"
+    ],
+    "answer": 1,
+    "explanation": "event.target is the element where the event originated, so you can use event.target.closest('li') to find the item. event.currentTarget (and this in a regular function listener) is the element the listener is attached to, here the <ul>; relatedTarget is used by events such as mouseover/focusin.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/Event/target", "https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-localstorage-strings-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "What does this code log?",
+    "code": "localStorage.setItem('count', 5)\nconst value = localStorage.getItem('count')\nconsole.log(typeof value, value + 1)",
+    "options": [
+      "number 6",
+      "string 6",
+      "string 51",
+      "object null"
+    ],
+    "answer": 2,
+    "explanation": "Web Storage only stores strings, so the number 5 is converted to \"5\" and getItem returns a string. Adding 1 to a string concatenates, giving \"51\"; store JSON.stringify output and parse it back to keep other types.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/Storage/setItem"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-httponly-cookie-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "Which cookie attribute prevents JavaScript from reading the cookie through document.cookie?",
+    "options": [
+      "HttpOnly",
+      "Secure",
+      "SameSite=Strict",
+      "Path=/"
+    ],
+    "answer": 0,
+    "explanation": "HttpOnly cookies are still sent with HTTP requests but are not exposed to document.cookie, which limits token theft through XSS. Secure only restricts the cookie to HTTPS, SameSite controls cross-site sending, and Path limits which URLs receive it.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-preflight-trigger-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "Your frontend on https://app.example calls an API on https://api.example. Which of these fetch requests causes the browser to send a CORS preflight (OPTIONS) request first?",
+    "options": [
+      "A GET request with no custom headers",
+      "A POST request with Content-Type: application/x-www-form-urlencoded",
+      "A POST request with Content-Type: text/plain",
+      "A POST request with Content-Type: application/json"
+    ],
+    "answer": 3,
+    "explanation": "Only 'simple' requests skip the preflight, and for Content-Type that means application/x-www-form-urlencoded, multipart/form-data or text/plain. application/json is not on that list, so the browser first asks the server for permission with an OPTIONS request.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-cors-credentials-wildcard-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "A cross-origin fetch uses credentials: 'include' so cookies are sent. The server responds with Access-Control-Allow-Origin: * and the browser blocks the response. What should the server send instead?",
+    "options": [
+      "Access-Control-Allow-Origin: * together with Access-Control-Allow-Headers: *",
+      "The exact requesting origin in Access-Control-Allow-Origin plus Access-Control-Allow-Credentials: true",
+      "Access-Control-Allow-Origin: null",
+      "No CORS headers at all, because cookies make the request same-origin"
+    ],
+    "answer": 1,
+    "explanation": "For credentialed requests the wildcard is not allowed: the server must echo a specific allowed origin and send Access-Control-Allow-Credentials: true. Adding other wildcard headers does not help, and allowing the 'null' origin is unsafe and does not match a normal https origin.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Credentials", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-fetch-http-error-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "The /api/orders endpoint responds with HTTP 500. What does this code log?",
+    "code": "try {\n  const res = await fetch('/api/orders')\n  console.log('resolved', res.ok, res.status)\n} catch (e) {\n  console.log('rejected')\n}",
+    "options": [
+      "rejected",
+      "resolved true 500",
+      "resolved false 500",
+      "Nothing, because fetch throws an uncaught error"
+    ],
+    "answer": 2,
+    "explanation": "fetch only rejects on network failures (or aborts); an HTTP error status still resolves with a Response whose ok property is false. That is why code usually checks res.ok and throws manually for 4xx/5xx responses.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch", "https://developer.mozilla.org/en-US/docs/Web/API/Response/ok"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-cache-control-no-cache-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "You serve index.html with Cache-Control: no-cache and an ETag. What does no-cache tell the browser?",
+    "options": [
+      "It may store the response but must revalidate it with the server before each reuse",
+      "It must never store the response anywhere",
+      "It may reuse the response for up to 60 seconds without asking the server",
+      "Only the CDN may cache the response, not the browser"
+    ],
+    "answer": 0,
+    "explanation": "no-cache allows storing but requires revalidation, so with an ETag the browser sends If-None-Match and gets a cheap 304 when nothing changed. Forbidding storage entirely is no-store, and no-cache does not grant any freshness window or distinguish shared caches from the browser.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-http2-domain-sharding-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "After moving a site from HTTP/1.1 to HTTP/2, which HTTP/1.1-era optimization is most likely to become counterproductive?",
+    "options": [
+      "Compressing text responses with gzip or Brotli",
+      "Using long cache lifetimes for hashed assets",
+      "Domain sharding (spreading assets across several hostnames)",
+      "Minifying JavaScript and CSS"
+    ],
+    "answer": 2,
+    "explanation": "HTTP/2 multiplexes many requests over one connection, so sharding mostly adds extra DNS lookups, TCP/TLS handshakes and separate congestion windows. Compression, caching and minification remain useful regardless of protocol version.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Glossary/Domain_sharding", "https://web.dev/articles/performance-http2"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-idempotent-methods-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "Your client automatically retries requests that time out. Which HTTP method is NOT idempotent, so a blind retry could create duplicate side effects such as two orders?",
+    "options": [
+      "PUT",
+      "DELETE",
+      "GET",
+      "POST"
+    ],
+    "answer": 3,
+    "explanation": "Idempotent means repeating the same request has the same effect on the server as sending it once; GET, PUT and DELETE are defined that way, but POST is not. Retrying POST safely needs something like an idempotency key that the server deduplicates.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Glossary/Idempotent"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-samesite-lax-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "A session cookie is set with SameSite=Lax. In which situation is it sent on a request that starts from a different site?",
+    "options": [
+      "A fetch() call from the other site's JavaScript",
+      "A user clicking a normal link on the other site that navigates the top-level page to your site with GET",
+      "A hidden form on the other site that auto-submits a POST to your site",
+      "An <img> tag on the other site that points to your site"
+    ],
+    "answer": 1,
+    "explanation": "Lax cookies are withheld from cross-site subresource requests and cross-site POSTs but are sent on top-level navigations using safe methods such as GET. This is why state-changing endpoints must not use GET even when cookies are Lax.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-preflight-max-age-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "Your SPA sends a preflight before almost every API call. Which response header on the preflight lets the browser cache the preflight result and skip repeating it for a while?",
+    "options": [
+      "Access-Control-Max-Age",
+      "Cache-Control: max-age=600 on the OPTIONS response",
+      "Keep-Alive: timeout=600",
+      "Access-Control-Expose-Headers"
+    ],
+    "answer": 0,
+    "explanation": "Access-Control-Max-Age tells the browser how many seconds it may cache the preflight result (browsers apply their own upper limits). The preflight cache is separate from the HTTP cache, so Cache-Control does not control it; Keep-Alive concerns connections and Expose-Headers controls which response headers scripts can read.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-bfcache-pageshow-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "When a user goes back to your page, the browser restores it from the back/forward cache and shows a stale cart count. How do you detect the restore so you can refresh the data?",
+    "options": [
+      "Listen for DOMContentLoaded, which fires again on restore",
+      "Listen for the load event, which fires again on restore",
+      "Use an unload handler to clear the cart count before leaving",
+      "Listen for pageshow and check event.persisted === true"
+    ],
+    "answer": 3,
+    "explanation": "A bfcache restore does not re-run DOMContentLoaded or load, but it fires pageshow with persisted set to true. Adding an unload handler is a bad idea because it can make the page ineligible for the bfcache altogether; pagehide is the recommended alternative.",
+    "sources": ["https://web.dev/articles/bfcache", "https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-vary-origin-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "Your API allows two origins and reflects the requesting origin in Access-Control-Allow-Origin. Responses are cached by a CDN, and users of the second origin sometimes get CORS errors. What is the most likely fix?",
+    "options": [
+      "Switch the header to Access-Control-Allow-Origin: * and keep sending cookies",
+      "Add Vary: Origin so caches store a separate response per Origin header",
+      "Add Access-Control-Allow-Methods: GET to the response",
+      "Increase the CDN cache TTL"
+    ],
+    "answer": 1,
+    "explanation": "Without Vary: Origin, the CDN can serve a response cached for the first origin, carrying that origin in Access-Control-Allow-Origin, to the second origin, and the browser rejects it. The wildcard cannot be used with credentials, and changing allowed methods or TTL does not fix the mismatched header.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Vary"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-net-service-worker-waiting-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "You deploy a new service worker. It installs successfully, but users with the app open still run the old version even after reloading the tab. What is the most likely reason?",
+    "options": [
+      "Service workers are only updated once every 24 hours, no matter what",
+      "The new service worker failed to install, so the browser keeps the old one",
+      "The new worker is waiting and will not activate while any client is still controlled by the old worker, unless it calls skipWaiting()",
+      "Reloading a page always bypasses service workers, so the old cached HTML is served"
+    ],
+    "answer": 2,
+    "explanation": "By default an updated worker stays in the waiting state until no clients use the old one; a single-tab reload overlaps the old and new pages, so the old worker keeps control. skipWaiting() (often with a 'new version available' prompt) activates it sooner; the install did succeed, and a normal reload does not bypass the worker.",
+    "sources": ["https://web.dev/articles/service-worker-lifecycle", "https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/skipWaiting"],
+    "needsReview": false
+  }
+]

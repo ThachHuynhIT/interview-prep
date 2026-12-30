@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DATA_VERSION, emptyData, loadData, makeBackup, MAX_REVIEW_LOG, migrate, parseBackup, recordPractice, recordReview, toggleStar } from '../data'
+import { DATA_VERSION, emptyData, loadData, makeBackup, MAX_REVIEW_LOG, migrate, parseBackup, recordMcq, recordPractice, recordReview, toggleStar } from '../data'
 import { review } from '../sm2'
 
 const T = '2026-01-10'
@@ -75,11 +75,11 @@ describe('recordReview', () => {
 describe('v2: starred and practice', () => {
   it('migrates v1 data by adding an empty starred list', () => {
     const v1 = { version: 1, cards: {}, reviews: [{ id: 'a', day: T, grade: 'good' }], settings: { newPerDay: 5 } }
-    expect(migrate(v1)).toEqual({ ok: true, value: { version: 2, cards: {}, reviews: v1.reviews, starred: [], settings: { newPerDay: 5 } } })
+    expect(migrate(v1)).toEqual({ ok: true, value: { version: 3, cards: {}, reviews: v1.reviews, starred: [], mcq: {}, mcqLog: [], settings: { newPerDay: 5 } } })
   })
   it('restores a v1 backup file', () => {
     const text = JSON.stringify({ app: 'interview-prep', data: { version: 1, cards: {}, reviews: [], settings: { newPerDay: 10 } } })
-    expect(parseBackup(text)).toMatchObject({ ok: true, value: { version: 2, starred: [] } })
+    expect(parseBackup(text)).toMatchObject({ ok: true, value: { version: 3, starred: [], mcq: {} } })
   })
   it('rejects an invalid starred list and de-duplicates a valid one', () => {
     expect(migrate({ ...emptyData(), starred: [1] })).toMatchObject({ ok: false })
@@ -96,5 +96,23 @@ describe('v2: starred and practice', () => {
     expect(after.cards).toBe(before.cards)
     expect(after.reviews.at(-1)).toEqual({ id: 'js-closure-01', day: '2026-01-11', grade: 'again', practice: true })
     expect(parseBackup(makeBackup(after))).toEqual({ ok: true, value: after })
+  })
+})
+
+describe('v3: multiple-choice results', () => {
+  it('migrates v2 data by adding empty quiz results', () => {
+    const v2 = { version: 2, cards: {}, reviews: [], starred: ['a'], settings: { newPerDay: 10 } }
+    expect(migrate(v2)).toMatchObject({ ok: true, value: { version: 3, starred: ['a'], mcq: {}, mcqLog: [] } })
+  })
+  it('recordMcq counts right and wrong and remembers the latest result', () => {
+    let d = recordMcq(emptyData(), 'mcq-a', false, T)
+    d = recordMcq(d, 'mcq-a', true, '2026-01-11')
+    expect(d.mcq['mcq-a']).toEqual({ right: 1, wrong: 1, last: '2026-01-11', lastCorrect: true })
+    expect(d.mcqLog).toEqual([{ id: 'mcq-a', day: T, correct: false }, { id: 'mcq-a', day: '2026-01-11', correct: true }])
+    expect(parseBackup(makeBackup(d))).toEqual({ ok: true, value: d })
+  })
+  it('rejects corrupt quiz results', () => {
+    expect(migrate({ ...emptyData(), mcq: { x: { right: 'a' } } })).toMatchObject({ ok: false })
+    expect(migrate({ ...emptyData(), mcqLog: [{ id: 'x' }] })).toMatchObject({ ok: false })
   })
 })

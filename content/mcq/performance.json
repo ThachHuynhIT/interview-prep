@@ -1,0 +1,246 @@
+[
+  {
+    "id": "mcq-perf-inp-metric-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "Which Core Web Vital measures how quickly a page responds to user interactions such as clicks, taps and key presses across the whole visit?",
+    "options": [
+      "Largest Contentful Paint (LCP)",
+      "Cumulative Layout Shift (CLS)",
+      "Interaction to Next Paint (INP)",
+      "Time to First Byte (TTFB)"
+    ],
+    "answer": 2,
+    "explanation": "INP observes the latency of interactions during the page's lifetime and became a Core Web Vital in place of First Input Delay. LCP measures loading, CLS measures visual stability, and TTFB is a server/network timing that is not a Core Web Vital.",
+    "sources": ["https://web.dev/articles/inp"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-lcp-threshold-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "What is the threshold for a 'good' Largest Contentful Paint, measured at the 75th percentile of page loads?",
+    "options": [
+      "2.5 seconds or less",
+      "1 second or less",
+      "4 seconds or less",
+      "200 milliseconds or less"
+    ],
+    "answer": 0,
+    "explanation": "web.dev defines good LCP as 2.5 seconds or less; above 4 seconds is considered poor. 200 milliseconds is the 'good' threshold for INP, not LCP.",
+    "sources": ["https://web.dev/articles/lcp"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-image-dimensions-cls-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "Images on a product page push the text down as they load, causing a poor CLS score. What is the simplest fix?",
+    "options": [
+      "Add loading=\"lazy\" to every image",
+      "Add width and height attributes (or a CSS aspect-ratio) so the browser reserves space before the image loads",
+      "Convert all images to WebP",
+      "Preload every image with <link rel=\"preload\">"
+    ],
+    "answer": 1,
+    "explanation": "With width and height set, the browser can compute the aspect ratio and reserve the correct box before the image arrives, so nothing shifts. Lazy loading, WebP and preloading change when or how fast bytes arrive, but none of them reserve layout space.",
+    "sources": ["https://web.dev/articles/optimize-cls"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-lazy-hero-image-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "A developer adds loading=\"lazy\" to every <img> on the page, including the large hero image at the top. What is the most likely effect on the hero image?",
+    "options": [
+      "It loads earlier because lazy images get a higher priority",
+      "It has no effect because loading=\"lazy\" only applies to iframes",
+      "It is never loaded until the user scrolls",
+      "It can be discovered and fetched later than necessary, which tends to hurt LCP"
+    ],
+    "answer": 3,
+    "explanation": "Lazy loading defers the fetch until the browser knows the image is near the viewport, which requires layout first, so an above-the-fold LCP image is fetched later than it would be with eager loading. Images already in the viewport still load without scrolling, and the attribute works on both img and iframe.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/loading", "https://web.dev/articles/lcp"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-compositor-animation-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "You need to animate a card sliding in from the left at 60fps. Which CSS property is the best choice to animate?",
+    "options": [
+      "left",
+      "margin-left",
+      "transform: translateX()",
+      "width"
+    ],
+    "answer": 2,
+    "explanation": "transform (and opacity) can be handled by the compositor without triggering layout or paint on every frame. Animating left, margin-left or width changes geometry, so the browser has to recalculate layout each frame, which is far more likely to drop frames.",
+    "sources": ["https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-layout-thrashing-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "This loop is very slow on a page with hundreds of items. What is the main cause?",
+    "code": "for (const el of items) {\n  const h = el.offsetHeight\n  el.style.height = h + 10 + 'px'\n}",
+    "options": [
+      "Reading offsetHeight after each style write forces a synchronous layout on every iteration",
+      "for...of loops are slower than classic for loops",
+      "Setting style.height triggers a network request",
+      "String concatenation with 'px' allocates too much memory"
+    ],
+    "answer": 0,
+    "explanation": "Each write invalidates layout, and the next offsetHeight read forces the browser to recompute it immediately, so layout runs once per item (layout thrashing). The fix is to batch all reads first and then all writes; the loop syntax and string concatenation are negligible.",
+    "sources": ["https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-hashed-asset-cache-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "Your build outputs content-hashed files such as app.3f9a1c.js, and each deploy changes the hash. Which Cache-Control header is the best fit for these files?",
+    "options": [
+      "Cache-Control: no-store",
+      "Cache-Control: no-cache",
+      "Cache-Control: max-age=0, must-revalidate",
+      "Cache-Control: public, max-age=31536000, immutable"
+    ],
+    "answer": 3,
+    "explanation": "Because the URL changes whenever the content changes, the file can be cached for a long time and marked immutable so browsers skip revalidation. no-store, no-cache and max-age=0 would force downloads or revalidation requests for files that never change; those settings suit the HTML document instead.",
+    "sources": ["https://web.dev/articles/http-cache", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-script-defer-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "You have two classic scripts in <head>: vendor.js and app.js, and app.js depends on vendor.js. You want them to download without blocking HTML parsing and to execute in order after parsing finishes. Which attribute should you use on both?",
+    "options": [
+      "async",
+      "defer",
+      "type=\"text/plain\"",
+      "crossorigin"
+    ],
+    "answer": 1,
+    "explanation": "defer scripts download in parallel and execute in document order after the document has been parsed. async scripts execute as soon as each one finishes downloading, so their order is not guaranteed; type=\"text/plain\" stops execution entirely and crossorigin only affects the CORS mode of the request.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-react-lazy-default-export-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "You split a heavy chart into its own chunk with React.lazy. What must the module loaded by the import() provide for this code to work?",
+    "code": "const Chart = lazy(() => import('./Chart'))\n\nfunction Dashboard() {\n  return (\n    <Suspense fallback={<Spinner />}>\n      <Chart />\n    </Suspense>\n  )\n}",
+    "options": [
+      "A named export called Chart",
+      "A default export that is a React component",
+      "A CommonJS module.exports object",
+      "A function that returns a Promise of JSX"
+    ],
+    "answer": 1,
+    "explanation": "React.lazy expects the load function to return a Promise resolving to a module whose default export is a valid React component. A component that is only a named export needs a small re-export module (or a .then that maps it to default).",
+    "sources": ["https://react.dev/reference/react/lazy"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-memo-inline-callback-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "Row is wrapped in memo, but the profiler shows every Row re-rendering whenever the parent re-renders. What is the most likely cause?",
+    "code": "const Row = memo(function Row({ item, onSelect }) {\n  return <li onClick={() => onSelect(item.id)}>{item.name}</li>\n})\n\nfunction List({ items }) {\n  const [selected, setSelected] = useState(null)\n  return items.map((item) => (\n    <Row key={item.id} item={item} onSelect={(id) => setSelected(id)} />\n  ))\n}",
+    "options": [
+      "memo does not work with components that render list items",
+      "The key prop changes on every render",
+      "A new onSelect function is created on every render of List, so the props comparison fails",
+      "useState always re-renders all children, even memoized ones"
+    ],
+    "answer": 2,
+    "explanation": "memo shallow-compares props with Object.is, and the inline arrow is a new function each render, so Row always sees a changed prop. Passing setSelected directly or wrapping the handler in useCallback keeps the reference stable; the keys here are stable ids.",
+    "sources": ["https://react.dev/reference/react/memo", "https://react.dev/reference/react/useCallback"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-use-deferred-value-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "Typing in a search box re-renders a very large filtered list, and the input feels laggy. Which React hook lets the input update immediately while the expensive list re-renders with a slightly stale value in the background?",
+    "options": [
+      "useLayoutEffect",
+      "useRef",
+      "useSyncExternalStore",
+      "useDeferredValue"
+    ],
+    "answer": 3,
+    "explanation": "useDeferredValue returns a deferred copy of a value; React renders the urgent update first and re-renders with the new deferred value in an interruptible background render (best combined with a memoized list component). useLayoutEffect runs synchronously before paint and would make lag worse, while useRef and useSyncExternalStore do not schedule lower-priority renders.",
+    "sources": ["https://react.dev/reference/react/useDeferredValue"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-font-preload-crossorigin-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "You add <link rel=\"preload\" href=\"/fonts/inter.woff2\" as=\"font\" type=\"font/woff2\"> to speed up a web font, but DevTools shows the font being downloaded twice. What is the most likely cause?",
+    "options": [
+      "The preload is missing the crossorigin attribute, so it does not match the CORS-mode request the browser makes for fonts",
+      "WOFF2 fonts cannot be preloaded",
+      "The as attribute should be \"style\" for font files",
+      "Preloaded resources are always fetched twice: once as a hint and once for real"
+    ],
+    "answer": 0,
+    "explanation": "Fonts are fetched in CORS mode, so a font preload needs the crossorigin attribute even for same-origin files; otherwise the preloaded response cannot be reused and the font is fetched again. as=\"font\" is correct, and a correctly matching preload is fetched only once.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-yield-main-thread-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "A click handler runs about 300ms of synchronous work and INP is poor. A teammate proposes splitting the work into chunks. Which way of pausing between chunks actually lets the browser handle input and paint in between?",
+    "options": [
+      "await Promise.resolve() between chunks",
+      "queueMicrotask() for each chunk",
+      "await new Promise((resolve) => setTimeout(resolve, 0)) between chunks",
+      "Wrapping the whole loop in an async function without any await"
+    ],
+    "answer": 2,
+    "explanation": "setTimeout schedules a new task, so the current task ends and the browser can render and process input before the next chunk (scheduler.yield() does the same where supported). Promise callbacks and queueMicrotask run as microtasks before the browser gets a chance to render, and an async function without await still runs synchronously.",
+    "sources": ["https://web.dev/articles/optimize-long-tasks"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-lab-vs-field-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "Lighthouse reports an LCP of 1.8s for your homepage, but field data from the Chrome UX Report shows a 75th-percentile LCP of 4.2s. What is the most likely explanation?",
+    "options": [
+      "Lighthouse measures LCP in a different unit than CrUX",
+      "Field data reflects real users' devices, networks, locations, cache states and personalized content, which a single simulated lab run does not represent",
+      "CrUX data is always about twice as slow as Lighthouse, so this gap is expected and can be ignored",
+      "Lighthouse does not measure LCP; it estimates it from TTFB"
+    ],
+    "answer": 1,
+    "explanation": "A lab test runs one controlled configuration, while field data aggregates many real experiences, including slower devices and networks, logged-in or personalized pages and different LCP elements. There is no fixed ratio between the two, and Lighthouse does measure LCP in the same unit.",
+    "sources": ["https://web.dev/articles/lab-and-field-data-differences"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-perf-observer-buffered-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "Your analytics script loads late and registers a PerformanceObserver for 'largest-contentful-paint' entries. What does passing buffered: true to observe() do?",
+    "code": "new PerformanceObserver((list) => {\n  for (const entry of list.getEntries()) report(entry)\n}).observe({ type: 'largest-contentful-paint', buffered: true })",
+    "options": [
+      "It batches entries and delivers them only when the page unloads",
+      "It stores entries in localStorage so they survive a reload",
+      "It delays the callback until the main thread is idle",
+      "It also delivers matching entries that were recorded before the observer was created"
+    ],
+    "answer": 3,
+    "explanation": "With buffered: true the observer receives entries already in the browser's performance entry buffer, so a late-loading script does not miss an LCP that happened earlier. It does not persist data, wait for unload or wait for idle time.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver/observe"],
+    "needsReview": false
+  }
+]

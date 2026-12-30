@@ -1,0 +1,219 @@
+[
+  {
+    "id": "mcq-a11y-native-button-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "You need a clickable \"Save\" control that runs a JavaScript function. Which markup is the best choice for accessibility?",
+    "options": [
+      "<div class=\"btn\" onclick=\"save()\">Save</div>",
+      "<span role=\"button\" onclick=\"save()\">Save</span>",
+      "<button type=\"button\" onclick=\"save()\">Save</button>",
+      "<a onclick=\"save()\">Save</a>"
+    ],
+    "answer": 2,
+    "explanation": "A native <button> is focusable, activates with Enter and Space, and exposes the button role with no extra code; this is the first rule of ARIA (use native elements when they exist). The div and span need tabindex and keyboard handlers to match it, and an <a> without href is not focusable and is not a link.",
+    "sources": [
+      "https://www.w3.org/TR/using-aria/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-icon-button-name-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "A close button contains only an SVG \"X\" icon and no text. What is the simplest way to give it an accessible name?",
+    "options": [
+      "Add alt=\"Close\" to the <button>",
+      "Add placeholder=\"Close\" to the <button>",
+      "Add role=\"img\" to the <button>",
+      "Add aria-label=\"Close\" to the <button> (and aria-hidden=\"true\" to the decorative SVG)"
+    ],
+    "answer": 3,
+    "explanation": "aria-label provides an accessible name for an element that has no visible text; hiding the decorative SVG avoids it being announced on its own. alt and placeholder are not valid on <button>, and role=\"img\" would remove the button semantics.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-decorative-alt-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "An image is purely decorative: a background flourish next to a heading that already says everything. What should its alt attribute be?",
+    "options": [
+      "alt=\"\" (empty), so screen readers skip the image",
+      "Leave the alt attribute out entirely",
+      "alt=\"image\"",
+      "alt=\"decorative flourish\""
+    ],
+    "answer": 0,
+    "explanation": "An empty alt tells assistive technology the image can be ignored. Leaving out alt is worse, because some screen readers then read the file name, and alt values like \"image\" or \"decorative flourish\" add noise without conveying information.",
+    "sources": [
+      "https://www.w3.org/WAI/tutorials/images/decorative/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-contrast-aa-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "What minimum contrast ratio does WCAG Level AA (Success Criterion 1.4.3) require for normal-size body text?",
+    "options": [
+      "3:1",
+      "4.5:1",
+      "7:1",
+      "2:1"
+    ],
+    "answer": 1,
+    "explanation": "SC 1.4.3 Contrast (Minimum) requires at least 4.5:1 for normal text and 3:1 for large text. 7:1 is the stricter AAA requirement from SC 1.4.6.",
+    "sources": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-live-region-timing-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "After a save, a React component conditionally renders <div aria-live=\"polite\">Saved</div> for the first time. Screen readers often announce nothing. What is the most reliable fix?",
+    "options": [
+      "Change aria-live to \"assertive\"",
+      "Render the empty live region on page load and change only its text content when the save finishes",
+      "Add tabindex=\"0\" to the div so it receives focus",
+      "Add aria-hidden=\"false\" to the div"
+    ],
+    "answer": 1,
+    "explanation": "Assistive technology watches live regions that already exist; inserting a region together with its content is often not announced. Keep the (empty) region in the DOM and update its text. Switching to assertive does not fix the timing, focusing a status message disrupts the user, and aria-hidden=\"false\" changes nothing.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-aria-expanded-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "A button toggles a collapsible FAQ answer. Where should aria-expanded go, and what should it contain?",
+    "options": [
+      "On the answer panel, set to \"true\" or \"false\"",
+      "On the button, set to the id of the panel",
+      "On the button, set to \"true\" when the panel is shown and \"false\" when it is hidden",
+      "On both elements, always set to \"true\""
+    ],
+    "answer": 2,
+    "explanation": "In the disclosure pattern, aria-expanded belongs on the control that toggles the content and reflects its current state as \"true\" or \"false\". A reference to the panel's id belongs in aria-controls, not aria-expanded.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-expanded",
+      "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-form-error-association-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "An email input fails validation and a red message \"Enter a valid email\" appears below it. What is the best way to expose this to screen reader users?",
+    "options": [
+      "Set aria-invalid=\"true\" on the input and point aria-describedby at the error message's id",
+      "Make the border red and rely on the visual change",
+      "Put the error text in the input's placeholder",
+      "Add title=\"Enter a valid email\" to the error message element"
+    ],
+    "answer": 0,
+    "explanation": "aria-invalid marks the field as invalid, and aria-describedby makes the error text part of the input's description, so it is read when the field gets focus. Color alone fails users who cannot see it, placeholders disappear on input, and a title on the message is not connected to the field.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-invalid",
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-tabindex-minus-one-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "You want to move focus to a page's <h1> from JavaScript after a route change, but the heading should not become a Tab stop. Which tabindex value do you add to it?",
+    "options": [
+      "tabindex=\"0\"",
+      "tabindex=\"1\"",
+      "tabindex=\"-1\"",
+      "tabindex=\"none\""
+    ],
+    "answer": 2,
+    "explanation": "tabindex=\"-1\" makes an element focusable with element.focus() while leaving it out of the sequential Tab order. tabindex=\"0\" adds it to the Tab order, positive values reorder tabbing and are discouraged, and \"none\" is not a valid value.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/tabindex"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-spa-route-focus-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "In a client-side routed React app, screen reader users report that clicking a nav link seems to do nothing, even though the page content changes. What is the most appropriate fix?",
+    "options": [
+      "Add aria-live=\"assertive\" to the whole <main> element",
+      "Reload the page with window.location on every navigation",
+      "Add role=\"link\" to every nav link",
+      "After navigation, update document.title and move focus to the new page's main heading or content (or announce the change)"
+    ],
+    "answer": 3,
+    "explanation": "Client-side navigation does not trigger the page-load announcement that a full navigation does, and focus stays on the old link. Updating the title and moving focus to the new heading (or announcing the route change) tells users that the page changed. Making all of <main> live would read the whole page, full reloads throw away the SPA, and links already have the link role.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-roving-tabindex-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "You are implementing a toolbar with a roving tabindex. Which description matches the pattern?",
+    "options": [
+      "Every button has tabindex=\"0\", and arrow keys are not handled",
+      "The active button has tabindex=\"0\" and all others have tabindex=\"-1\"; arrow keys move focus and update which button is tabindex=\"0\", so Tab leaves the toolbar in one step",
+      "Every button has tabindex=\"-1\", and focus stays on the toolbar container",
+      "Buttons get increasing positive tabindex values (1, 2, 3...) so Tab visits them in order"
+    ],
+    "answer": 1,
+    "explanation": "A roving tabindex keeps exactly one item in the Tab sequence (tabindex=\"0\"), moves focus between items with arrow keys, and makes the toolbar a single Tab stop. Keeping DOM focus on the container is the aria-activedescendant technique, which needs aria-activedescendant pointing at the active item and is a different pattern. Positive tabindex values break the natural focus order and are discouraged.",
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-aria-hidden-focusable-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "To hide an off-screen mobile menu, a developer adds aria-hidden=\"true\" to it but leaves it in the DOM, positioned off-screen. Its links are still in the Tab order. What is the problem?",
+    "options": [
+      "Keyboard users can still Tab to links that screen readers do not expose, so focus lands on \"nothing\"",
+      "aria-hidden also removes the links from the Tab order, so there is no problem",
+      "aria-hidden=\"true\" is ignored unless role=\"presentation\" is also set",
+      "Screen readers will read the menu twice"
+    ],
+    "answer": 0,
+    "explanation": "aria-hidden only removes content from the accessibility tree; it does not stop focus. Focusable elements inside it can receive focus while assistive technology reports nothing. Use the inert attribute, display: none or visibility: hidden for content that should be fully hidden.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-a11y-wcag22-target-size-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "WCAG 2.2 added Success Criterion 2.5.8 Target Size (Minimum) at Level AA. What size does it require for pointer targets, unless an exception (such as enough spacing) applies?",
+    "options": [
+      "At least 44 by 44 CSS pixels",
+      "At least 48 by 48 device pixels",
+      "At least 16 by 16 CSS pixels",
+      "At least 24 by 24 CSS pixels"
+    ],
+    "answer": 3,
+    "explanation": "SC 2.5.8 requires targets of at least 24 by 24 CSS pixels, with exceptions for spacing, inline targets, equivalent controls and essential cases. 44 by 44 CSS pixels is the stricter AAA criterion 2.5.5 Target Size (Enhanced).",
+    "sources": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+    ],
+    "needsReview": false
+  }
+]

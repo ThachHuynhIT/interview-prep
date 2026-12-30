@@ -1,0 +1,244 @@
+[
+  {
+    "id": "mcq-three-render-arguments-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "Which arguments does WebGLRenderer.render() take to draw a frame?",
+    "options": [
+      "(mesh, camera)",
+      "(camera, scene)",
+      "(scene, camera)",
+      "(scene, light)"
+    ],
+    "answer": 2,
+    "explanation": "renderer.render(scene, camera) draws the scene graph as seen from the given camera. You pass the whole scene rather than individual meshes, the order is scene first, and lights are part of the scene rather than a separate argument.",
+    "sources": ["https://threejs.org/manual/#en/fundamentals", "https://threejs.org/docs/pages/WebGLRenderer.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-black-standard-material-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "A cube using MeshStandardMaterial({ color: 'orange' }) renders completely black. The same cube with MeshBasicMaterial is orange. The scene has no lights and no environment map. Why?",
+    "options": [
+      "MeshStandardMaterial requires a texture map to show any color",
+      "MeshStandardMaterial is physically based and is lit by lights or an environment; with neither, it receives no light and looks black",
+      "The camera's near plane is clipping the material",
+      "MeshStandardMaterial only works with WebGPURenderer"
+    ],
+    "answer": 1,
+    "explanation": "Lit materials like MeshStandardMaterial need light sources (or an environment map) to be visible, while MeshBasicMaterial ignores lighting. A color alone is enough without a texture, near-plane clipping would hide the cube rather than color it black, and the material works with WebGLRenderer.",
+    "sources": ["https://threejs.org/manual/#en/materials", "https://threejs.org/docs/pages/MeshStandardMaterial.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-perspective-fov-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "In `new THREE.PerspectiveCamera(75, width / height, 0.1, 1000)`, what does 75 represent?",
+    "options": [
+      "The horizontal field of view in radians",
+      "The distance from the camera to the scene origin",
+      "The camera's zoom percentage",
+      "The vertical field of view in degrees"
+    ],
+    "answer": 3,
+    "explanation": "The first PerspectiveCamera parameter is the vertical field of view of the frustum, in degrees. The horizontal extent is derived from the aspect ratio, camera position is set separately, and zoom is its own property.",
+    "sources": ["https://threejs.org/docs/pages/PerspectiveCamera.html", "https://threejs.org/manual/#en/cameras"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-resize-handling-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "After the browser window is resized, the scene looks stretched. What should the resize handler do for a PerspectiveCamera?",
+    "options": [
+      "Set camera.aspect to the new width / height, call camera.updateProjectionMatrix(), and call renderer.setSize(width, height)",
+      "Only call renderer.setSize(width, height)",
+      "Recreate the scene and all meshes with the new size",
+      "Set camera.fov to the new width in pixels"
+    ],
+    "answer": 0,
+    "explanation": "The canvas size and the camera's aspect must both change, and camera properties only take effect after updateProjectionMatrix(). Resizing only the renderer leaves the old aspect (distortion), rebuilding the scene is unnecessary, and fov is an angle, not a pixel size.",
+    "sources": ["https://threejs.org/manual/#en/responsive"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-rotation-radians-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "You want to rotate a mesh by exactly 90 degrees around the Y axis. Which line does that?",
+    "options": [
+      "mesh.rotation.y = 90",
+      "mesh.rotateY(90)",
+      "mesh.rotation.y = Math.PI / 2",
+      "mesh.rotation.y = Math.PI"
+    ],
+    "answer": 2,
+    "explanation": "Three.js rotations are in radians, and 90 degrees is Math.PI / 2. Passing 90 (to rotation.y or rotateY) rotates by 90 radians, and Math.PI is 180 degrees.",
+    "sources": ["https://threejs.org/docs/pages/Object3D.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-world-position-scale-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "What does this log?",
+    "code": "const parent = new THREE.Object3D()\nparent.position.x = 2\nparent.scale.set(2, 2, 2)\nconst child = new THREE.Object3D()\nchild.position.x = 3\nparent.add(child)\nconst v = new THREE.Vector3()\nchild.getWorldPosition(v)\nconsole.log(v.x, child.position.x)",
+    "options": [
+      "5 3",
+      "8 3",
+      "8 8",
+      "10 3"
+    ],
+    "answer": 1,
+    "explanation": "The child's local position is transformed by the parent's matrix: scaled by 2 (3 becomes 6) and then translated by 2, giving 8 in world space. child.position stays the local value 3; 5 ignores the parent's scale and 10 would scale the parent's translation too.",
+    "sources": ["https://threejs.org/manual/#en/scenegraph", "https://threejs.org/docs/pages/Object3D.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-dispose-gpu-memory-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "An app repeatedly creates meshes and later calls scene.remove(mesh). renderer.info.memory.geometries and textures keep growing. What is the cause?",
+    "options": [
+      "scene.remove() only detaches the object from the scene graph; the GPU resources stay allocated until you call dispose() on its geometry, material(s) and textures",
+      "The garbage collector has not run yet; it will free the GPU buffers automatically",
+      "renderer.info counts are cumulative and never decrease",
+      "Meshes must be removed with mesh.visible = false instead of scene.remove()"
+    ],
+    "answer": 0,
+    "explanation": "Three.js does not free WebGL buffers, programs or textures automatically when an object leaves the scene; you must call geometry.dispose(), material.dispose() and texture.dispose(). JavaScript garbage collection does not release GPU resources, the memory counters do drop after disposal, and hiding a mesh keeps everything allocated.",
+    "sources": ["https://threejs.org/manual/#en/how-to-dispose-of-objects"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-raycaster-ndc-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "For mouse picking with a full-window canvas, how do you convert a pointer event into the coordinates expected by raycaster.setFromCamera()?",
+    "options": [
+      "x = event.clientX, y = event.clientY",
+      "x = event.clientX / window.innerWidth, y = event.clientY / window.innerHeight",
+      "x = (event.clientX / window.innerWidth) * 2 - 1, y = (event.clientY / window.innerHeight) * 2 - 1",
+      "x = (event.clientX / window.innerWidth) * 2 - 1, y = -(event.clientY / window.innerHeight) * 2 + 1"
+    ],
+    "answer": 3,
+    "explanation": "setFromCamera expects normalized device coordinates from -1 to +1 on both axes, with +Y pointing up. Because screen Y grows downward, the Y value must be negated; raw pixels or 0-1 values are in the wrong range.",
+    "sources": ["https://threejs.org/docs/pages/Raycaster.html", "https://threejs.org/manual/#en/picking"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-texture-colorspace-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "A color texture loaded with TextureLoader and used as material.map looks washed out compared to the original image. The renderer uses the default sRGB output. What is the correct fix?",
+    "options": [
+      "Set texture.colorSpace = THREE.SRGBColorSpace on the color texture",
+      "Set texture.colorSpace = THREE.SRGBColorSpace on every texture, including normal and roughness maps",
+      "Increase the light intensity until the colors look right",
+      "Switch the material to MeshBasicMaterial"
+    ],
+    "answer": 0,
+    "explanation": "Color images are usually sRGB-encoded, and telling Three.js that lets it convert them to linear correctly before lighting. Data textures such as normal and roughness maps must stay non-color, adjusting lights only hides the problem, and changing the material does not fix the color-space mismatch.",
+    "sources": ["https://threejs.org/manual/#en/color-management"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-instanced-mesh-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "A forest scene draws 10,000 trees that share the same geometry and material, each as its own Mesh, and the frame rate is poor because of draw calls. What is the most direct fix?",
+    "options": [
+      "Give each tree its own cloned material so the GPU can cache them",
+      "Use a single InstancedMesh with 10,000 instances and set each tree's transform with setMatrixAt()",
+      "Put all the trees inside one Group",
+      "Lower the renderer's pixel ratio"
+    ],
+    "answer": 1,
+    "explanation": "InstancedMesh draws many copies of the same geometry and material in a single draw call, with per-instance matrices. Cloning materials adds state changes, a Group still renders each child separately, and pixel ratio affects fill rate rather than draw-call count.",
+    "sources": ["https://threejs.org/docs/pages/InstancedMesh.html", "https://threejs.org/manual/#en/optimize-lots-of-objects"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-buffer-attribute-update-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "This code runs every frame to animate the vertices of an existing geometry, but nothing changes on screen. What is missing?",
+    "code": "const pos = geometry.attributes.position\nfor (let i = 0; i < pos.count; i++) {\n  pos.setY(i, Math.sin(time + i))\n}\nrenderer.render(scene, camera)",
+    "options": [
+      "geometry.dispose() before rendering",
+      "mesh.updateMatrix() after the loop",
+      "pos.needsUpdate = true after the loop",
+      "renderer.clear() before rendering"
+    ],
+    "answer": 2,
+    "explanation": "Changing a BufferAttribute's array on the CPU does not re-upload it; setting needsUpdate = true tells the renderer to send the new data to the GPU. dispose() frees the buffers, updateMatrix() affects the object transform rather than vertices, and clear() only clears the canvas.",
+    "sources": ["https://threejs.org/manual/#en/custom-buffergeometry", "https://threejs.org/docs/pages/BufferAttribute.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-render-on-demand-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "A product viewer shows a static model with OrbitControls (no damping, no animation) and drains laptop batteries because it renders 60 frames per second. What is the best fix?",
+    "options": [
+      "Use setInterval at 30 ms instead of requestAnimationFrame",
+      "Lower the canvas resolution by half",
+      "Render only when something changes, e.g. call render from the controls' 'change' event and on resize",
+      "Disable antialiasing"
+    ],
+    "answer": 2,
+    "explanation": "If nothing moves, rendering continuously wastes GPU and battery, so rendering on demand is the right approach. setInterval still renders constantly (and is worse than requestAnimationFrame), and lowering resolution or antialiasing only makes each wasted frame cheaper.",
+    "sources": ["https://threejs.org/manual/#en/rendering-on-demand"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-shadow-camera-frustum-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "A DirectionalLight casts blocky, pixelated shadows across a large terrain. Which change improves shadow detail without increasing shadow.mapSize?",
+    "options": [
+      "Set castShadow = true on more objects",
+      "Tighten the light's shadow camera (left/right/top/bottom/near/far) so it covers only the area where shadows are needed",
+      "Move the DirectionalLight much farther away from the scene",
+      "Switch the main camera to an OrthographicCamera"
+    ],
+    "answer": 1,
+    "explanation": "A directional light renders its shadow map through an orthographic shadow camera, so a smaller frustum spreads the same number of texels over less area. Casting more shadows adds cost without detail, distance alone does not change a directional light's shadow frustum size, and the main camera type does not affect shadow-map resolution.",
+    "sources": ["https://threejs.org/manual/#en/shadows", "https://threejs.org/docs/pages/DirectionalLightShadow.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-frustum-culled-shader-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "A plane uses a custom vertex shader that displaces vertices far from their original positions. When the camera moves, the mesh sometimes disappears even though the displaced surface should still be on screen. What is happening?",
+    "options": [
+      "The fragment shader is discarding pixels outside the camera frustum",
+      "The vertex shader needs to write to gl_FragColor",
+      "The renderer's depth buffer is too small",
+      "Frustum culling uses the geometry's bounding sphere computed from the original vertices, which does not know about the shader displacement; enlarge the bounding volume or set mesh.frustumCulled = false"
+    ],
+    "answer": 3,
+    "explanation": "Three.js culls objects on the CPU using the geometry's bounding volume, so displacement done on the GPU is invisible to that test and the mesh is culled while still visible. Fragment shaders do not decide object culling, vertex shaders do not write gl_FragColor, and depth precision causes flicker rather than whole-object disappearance.",
+    "sources": ["https://threejs.org/docs/pages/Object3D.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-three-near-plane-z-fighting-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "A large scene uses a PerspectiveCamera with near = 0.00001 and far = 100000. Distant overlapping surfaces flicker (z-fighting). Which change is most effective?",
+    "options": [
+      "Increase the near value as much as the scene allows (or enable logarithmicDepthBuffer)",
+      "Decrease the near value further",
+      "Increase the far value",
+      "Increase the field of view"
+    ],
+    "answer": 0,
+    "explanation": "Perspective depth precision is concentrated close to the near plane, so a tiny near value leaves very little precision for distant surfaces. Pushing near out (or using a logarithmic depth buffer) restores precision; shrinking near or growing far makes it worse, and fov does not address depth precision.",
+    "sources": ["https://threejs.org/manual/#en/cameras"],
+    "needsReview": false
+  }
+]

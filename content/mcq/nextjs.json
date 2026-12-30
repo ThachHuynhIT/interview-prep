@@ -1,0 +1,219 @@
+[
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-use-client-boundary-01",
+    "level": "junior",
+    "question": "A file in the App Router starts with 'use client'. Which statement is correct?",
+    "options": [
+      "Its components run only in the browser and are never prerendered on the server",
+      "You must add 'use client' to every file that contains a Client Component",
+      "It marks a server/client boundary: the module and everything it imports become part of the client bundle",
+      "It can be placed inside a single component function to make only that component client-side"
+    ],
+    "answer": 2,
+    "explanation": "'use client' at the top of a file declares an entry point into the client module graph, so its imports ship to the browser too. You only need it on files rendered directly from Server Components, it must come before imports, and Client Components are still prerendered to HTML on the server.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/directives/use-client"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-loading-file-01",
+    "level": "junior",
+    "question": "Which special file in an App Router segment shows an instant fallback UI while the page content streams in?",
+    "options": [
+      "template.tsx",
+      "loading.tsx",
+      "default.tsx",
+      "not-found.tsx"
+    ],
+    "answer": 1,
+    "explanation": "loading.tsx automatically wraps the page (and nested layouts) of its segment in a React Suspense boundary. template.tsx re-mounts on navigation, default.tsx is a fallback for parallel route slots, and not-found.tsx handles notFound().",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/loading"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-error-file-client-01",
+    "level": "junior",
+    "question": "What must appear at the very top of app/dashboard/error.tsx, before any imports?",
+    "options": [
+      "'use server'",
+      "export const dynamic = 'force-dynamic'",
+      "Nothing: error.tsx is a Server Component by default",
+      "'use client'"
+    ],
+    "answer": 3,
+    "explanation": "error.tsx is implemented as a React error boundary, and error boundaries must be Client Components, so the file needs the 'use client' directive. 'use server' marks Server Functions, and segment config does not change this requirement.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/error"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-await-params-01",
+    "level": "junior",
+    "question": "In Next.js 16, what is the correct way to read slug in the Server Component app/blog/[slug]/page.tsx?",
+    "options": [
+      "export default async function Page({ params }) { const { slug } = await params }",
+      "export default function Page({ params }) { const { slug } = params }",
+      "export default function Page() { const slug = useRouter().query.slug }",
+      "export default function Page({ slug }) { ... }"
+    ],
+    "answer": 0,
+    "explanation": "In the App Router the params prop is a Promise, so you await it (or unwrap it with React's use() in a Client Component); Next.js 16 removed the synchronous access that Next.js 15 still allowed for compatibility. router.query belongs to the Pages Router, and slug is not passed as a top-level prop.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/page"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-public-env-inlined-01",
+    "level": "mid",
+    "question": "You build one Docker image and deploy it to staging and production with different NEXT_PUBLIC_API_URL values. The browser code in production still calls the staging URL. Why?",
+    "options": [
+      "NEXT_PUBLIC_ variables are inlined into the client bundle at build time, so the value from the build environment is frozen in",
+      "NEXT_PUBLIC_ variables are only read in development mode",
+      "process.env is cached by the browser until the user clears storage",
+      "Environment variables are never available in Client Components"
+    ],
+    "answer": 0,
+    "explanation": "During next build, references to process.env.NEXT_PUBLIC_* are replaced with literal values, so changing the variable at runtime does not affect shipped JavaScript. For per-environment values, build per environment or expose the value at runtime from the server (for example via an API).",
+    "sources": [
+      "https://nextjs.org/docs/app/guides/environment-variables"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-dynamic-params-false-01",
+    "level": "mid",
+    "question": "Without Cache Components enabled, app/blog/[slug]/page.tsx exports dynamicParams = false and generateStaticParams returns [{ slug: \"a\" }, { slug: \"b\" }]. What happens when a user visits /blog/c?",
+    "options": [
+      "The page is generated on demand and cached",
+      "The build fails because /blog/c is missing",
+      "The request returns a 404",
+      "The user is redirected to /blog/a"
+    ],
+    "answer": 2,
+    "explanation": "With dynamicParams = false, paths not returned by generateStaticParams return a 404. The default, true, renders unknown paths at request time instead.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config/dynamicParams"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-redirect-in-try-01",
+    "level": "mid",
+    "question": "After a successful save, this Server Action never redirects the user. Why?",
+    "code": "'use server'\nimport { redirect } from 'next/navigation'\n\nexport async function savePost(formData: FormData) {\n  try {\n    await db.post.create({ data: { title: formData.get('title') } })\n    redirect('/posts')\n  } catch (e) {\n    return { error: 'Could not save' }\n  }\n}",
+    "options": [
+      "redirect() only works in Client Components",
+      "redirect() works by throwing a special error, which the catch block swallows",
+      "Server Actions must return a Response object to redirect",
+      "redirect() needs an absolute URL such as https://example.com/posts"
+    ],
+    "answer": 1,
+    "explanation": "redirect() throws a special error that Next.js handles, so the docs say to call it outside the try block when using try/catch. Here the catch swallows it and returns an error result; move redirect after the try/catch. redirect() works in Server Actions and accepts relative paths.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/functions/redirect"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-proxy-convention-01",
+    "level": "mid",
+    "question": "In Next.js 16, which file convention should you use for code that runs before a request is completed, such as auth redirects (previously middleware.ts)?",
+    "options": [
+      "interceptor.ts",
+      "edge.ts",
+      "There is no replacement; use a Route Handler for every route",
+      "proxy.ts"
+    ],
+    "answer": 3,
+    "explanation": "The middleware file convention is deprecated and renamed to proxy, exporting a proxy function from proxy.ts in the project root (or src). The docs also recommend using it as a last resort rather than for heavy logic.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/proxy"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-server-to-client-props-01",
+    "level": "mid",
+    "question": "A Server Component renders <LikeButton onClick={() => track('like')} />, where LikeButton is a 'use client' component. Why does this fail?",
+    "options": [
+      "Client Components cannot receive any props from Server Components",
+      "Arrow functions are not allowed in JSX inside Server Components",
+      "Props passed from a Server to a Client Component must be serializable, and a regular function is not",
+      "LikeButton must also be marked with the use server directive"
+    ],
+    "answer": 2,
+    "explanation": "Props crossing the server/client boundary are serialized into the RSC payload, so event handlers cannot cross. Define the handler inside the Client Component, or pass a Server Function (marked with use server) instead.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/directives/use-client"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-static-export-support-01",
+    "level": "senior",
+    "question": "Your app uses output: 'export' to deploy to a static host. Which of these keeps working?",
+    "options": [
+      "A Server Action that saves a form",
+      "Reading cookies() in a page to personalise it",
+      "A Client Component that fetches data from a public API in the browser",
+      "A rewrite defined in next.config.js"
+    ],
+    "answer": 2,
+    "explanation": "A static export has no Next.js server, so features that need one at request time (Server Actions, cookies, rewrites, redirects, headers, Proxy, ISR, default image optimization) are unsupported. Client-side data fetching runs entirely in the browser, so it still works.",
+    "sources": [
+      "https://nextjs.org/docs/app/guides/static-exports"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-server-action-auth-01",
+    "level": "senior",
+    "question": "A deletePost Server Action is only used by a button that is rendered for admins. What is the security problem?",
+    "options": [
+      "None: if the button is not rendered, the action cannot be called",
+      "Server Functions are reachable through direct POST requests, so the action itself must verify authentication and authorization",
+      "Server Actions run in the browser, so the database credentials are exposed",
+      "Server Actions are cached, so one admin deletion is replayed for every user"
+    ],
+    "answer": 1,
+    "explanation": "Hiding UI is not access control: anyone who discovers the action can invoke it with a POST request. The docs say to check auth inside every Server Function; the code itself runs on the server, so credentials are not shipped to the browser.",
+    "sources": [
+      "https://nextjs.org/docs/app/getting-started/mutating-data"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "nextjs",
+    "id": "mcq-next-intercepting-photo-01",
+    "level": "senior",
+    "question": "app/feed and app/photo/[id] are sibling segments. You want a link from the feed to open the photo in a modal while keeping /photo/123 as a full page on hard refresh. Inside app/feed, which folder name intercepts the photo route?",
+    "options": [
+      "(.)photo/[id]",
+      "(..)photo/[id]",
+      "(..)(..)photo/[id]",
+      "@photo/[id]"
+    ],
+    "answer": 1,
+    "explanation": "(..) matches a segment one level above, and photo sits one level above the feed segment. (.) would look for photo inside feed, (..)(..) goes two levels up past the root, and @photo defines a parallel route slot, not an interception.",
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes"
+    ],
+    "needsReview": false
+  }
+]

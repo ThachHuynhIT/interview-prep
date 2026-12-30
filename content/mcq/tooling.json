@@ -1,0 +1,209 @@
+[
+  {
+    "id": "mcq-tool-caret-range-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "package.json lists \"lodash\": \"^1.4.2\". Which versions can a fresh install pick?",
+    "options": [
+      "Exactly 1.4.2 only",
+      "Any version from 1.4.2 up to, but not including, 1.5.0",
+      "Any version from 1.4.2 up to, but not including, 2.0.0",
+      "Any version 1.4.2 or newer, including 2.x and 3.x"
+    ],
+    "answer": 2,
+    "explanation": "For versions at 1.0.0 and above, the caret allows minor and patch updates but not a new major, so ^1.4.2 means >=1.4.2 <2.0.0. The range up to 1.5.0 is what the tilde (~1.4.2) allows, and an exact pin would have no prefix.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-frozen-lockfile-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "Why should CI install dependencies with `npm ci` or `pnpm install --frozen-lockfile` instead of a plain install?",
+    "options": [
+      "They install exactly what the committed lockfile says and fail if the lockfile is out of sync with package.json, so CI builds the same dependency tree developers tested",
+      "They upgrade every dependency to its latest version so CI catches breaking changes early",
+      "They skip devDependencies, which makes builds faster",
+      "They delete the lockfile after installing so it never causes merge conflicts"
+    ],
+    "answer": 0,
+    "explanation": "Frozen installs treat the lockfile as the source of truth and error out instead of silently rewriting it, which keeps builds reproducible. They do not upgrade packages, they still install devDependencies by default, and they never delete the lockfile.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-eslint-prettier-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "Your team uses both ESLint and Prettier and keeps seeing conflicting fixes for quotes and semicolons. What is the usual setup?",
+    "options": [
+      "Remove ESLint, because Prettier also catches bugs such as unused variables",
+      "Let Prettier own formatting and turn off ESLint's formatting rules (for example with eslint-config-prettier), keeping ESLint for code-quality rules",
+      "Run Prettier only in CI and ESLint only in the editor",
+      "Configure both tools with identical formatting rules and run them twice"
+    ],
+    "answer": 1,
+    "explanation": "Prettier is a formatter and ESLint is a linter, so the common setup disables ESLint's stylistic rules that overlap with Prettier and lets each tool do one job. Prettier does not detect logic problems like unused variables, and keeping two sets of formatting rules in sync is exactly what causes the conflicts.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-conventional-commits-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "Your library is released automatically from Conventional Commits. Which commit message should lead to a new MINOR version (for example 2.3.0 to 2.4.0)?",
+    "options": [
+      "fix: handle empty search results",
+      "chore: bump eslint",
+      "docs: explain the retry option",
+      "feat: add a retry option to the API client"
+    ],
+    "answer": 3,
+    "explanation": "In Conventional Commits, feat maps to a minor release and fix maps to a patch release, while a BREAKING CHANGE footer or a ! after the type maps to a major release. chore and docs commits do not trigger a release on their own in the usual configuration.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-caret-zero-major-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "A dependency is still pre-1.0 and listed as \"^0.3.1\". Which version can a fresh install pick?",
+    "options": [
+      "0.3.9",
+      "0.4.0",
+      "1.0.0",
+      "0.3.0"
+    ],
+    "answer": 0,
+    "explanation": "For 0.x versions the caret treats the minor number as the breaking-change boundary, so ^0.3.1 means >=0.3.1 <0.4.0 and only 0.3.9 qualifies. 0.4.0 and 1.0.0 are outside the range, and 0.3.0 is below the lower bound.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-next-public-inlined-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "You run next build once in the staging pipeline, then deploy the same Docker image to staging and production with different NEXT_PUBLIC_API_URL values set at runtime. Client code in production still calls the staging URL. Why?",
+    "options": [
+      "NEXT_PUBLIC_ variables are only read from .env.production, never from the real environment",
+      "The browser caches environment variables in localStorage",
+      "NEXT_PUBLIC_ values are inlined into the client JavaScript bundle at next build time, so the value present during the build is frozen into the image",
+      "Next.js only exposes variables prefixed with PUBLIC_ to the browser"
+    ],
+    "answer": 2,
+    "explanation": "Next.js replaces process.env.NEXT_PUBLIC_* references in browser code with the values from the environment where next build ran, so changing them at runtime has no effect on the client bundle. Runtime values need to reach the client another way, for example through a server-rendered prop or an API; the prefix is NEXT_PUBLIC_, and browsers do not store env vars.",
+    "sources": [
+      "https://nextjs.org/docs/app/guides/environment-variables"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-esbuild-no-typecheck-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "Your Vite build succeeds, but `tsc --noEmit` reports type errors in the same code. Why did the build pass?",
+    "options": [
+      "Vite runs tsc with skipLibCheck, which ignores all type errors",
+      "Vite only transpiles TypeScript (stripping types file by file with a fast transformer such as esbuild or Oxc) and does not type-check, so type errors must be caught by running tsc separately (for example in CI)",
+      "The type errors only exist in development mode",
+      "esbuild type-checks only files that changed since the last build"
+    ],
+    "answer": 1,
+    "explanation": "Fast transformers remove types one file at a time without analyzing the whole program, so they never report type errors; that is why projects run tsc --noEmit (or a separate type-check step) alongside the build. Vite does not run tsc during the build, skipLibCheck would only skip .d.ts files anyway, and type errors do not depend on the build mode.",
+    "sources": [
+      "https://www.typescriptlang.org/tsconfig/#isolatedModules"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-dynamic-import-chunk-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "A heavy charting component is only used on the Reports page. What does the change below do to the production bundle?",
+    "code": "// before\nimport Chart from './Chart'\n// after\nconst Chart = React.lazy(() => import('./Chart'))",
+    "options": [
+      "None; the bundler includes the module in the main bundle either way",
+      "It makes the import run on a web worker thread",
+      "It inlines Chart into every page that uses it, which removes a network request",
+      "The dynamic import() creates a split point, so the bundler emits Chart and its dependencies as a separate chunk loaded only when Chart first renders"
+    ],
+    "answer": 3,
+    "explanation": "Bundlers treat import() as a code-splitting point and emit a separate chunk that is fetched on demand, and React.lazy renders it once that chunk has loaded (inside a Suspense boundary). It does not move code to a worker or inline it into pages.",
+    "sources": [
+      "https://react.dev/reference/react/lazy",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-hidden-source-maps-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "You want readable stack traces in your error-monitoring tool for production errors, but you do not want anyone to download your original source from the website. What is the common approach?",
+    "options": [
+      "Ship no source maps and read minified stack traces",
+      "Serve full inline source maps inside every production bundle",
+      "Generate source maps during the build, upload them to the error-monitoring service, and do not deploy them publicly (or omit the sourceMappingURL comment)",
+      "Disable minification in production so stack traces are readable"
+    ],
+    "answer": 2,
+    "explanation": "Uploading source maps privately lets the monitoring tool map minified frames back to original code while users never receive the maps. Inline maps expose the source and bloat bundles, no maps make traces hard to read, and disabling minification hurts performance.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Source_map"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-side-effects-css-01",
+    "topic": "tooling",
+    "level": "senior",
+    "question": "After adding \"sideEffects\": false to your component library's package.json, consumers report that the library's global stylesheet (imported as `import './styles.css'`) is missing from their builds. What is the right fix?",
+    "options": [
+      "Remove the field and accept that the library can no longer be tree-shaken",
+      "List the files that do have side effects, for example \"sideEffects\": [\"*.css\"], so bundlers keep those imports",
+      "Ask consumers to disable minification",
+      "Convert styles.css into a CommonJS module"
+    ],
+    "answer": 1,
+    "explanation": "sideEffects: false tells bundlers that any module whose exports are unused can be dropped, and a bare CSS import has no used exports, so it gets removed. Listing CSS files (or other files with side effects) in the sideEffects array keeps them while the rest of the package stays tree-shakable.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-peer-dependency-react-01",
+    "topic": "tooling",
+    "level": "senior",
+    "question": "Apps that install your internal React component library crash with an 'Invalid hook call' error, and the bundle contains two copies of React. How should the library declare React?",
+    "options": [
+      "As a peerDependency (with a compatible version range), and as a devDependency for local development, so the app's single React copy is used",
+      "As a regular dependency pinned to an exact version",
+      "Bundle React into the library's dist output so it always has the right version",
+      "As an optionalDependency so it installs only when missing"
+    ],
+    "answer": 0,
+    "explanation": "Hooks break when a component calls into a different React copy than the one rendering it, and declaring React as a peerDependency makes the library use the host app's React. Regular dependencies and bundling React are exactly what create a second copy, and optionalDependencies do not express 'use the host's version'.",
+    "sources": [
+      "https://react.dev/warnings/invalid-hook-call-warning"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-tool-esm-tree-shaking-01",
+    "topic": "tooling",
+    "level": "senior",
+    "question": "Why can bundlers tree-shake a package that ships ES modules much more reliably than one that ships only CommonJS?",
+    "options": [
+      "ES modules are always smaller files than CommonJS modules",
+      "CommonJS cannot be minified",
+      "Only ES modules can be loaded in Node.js",
+      "ES module import and export declarations are static and must be at the top level, so the bundler can see which exports are used at build time; require() and module.exports can be dynamic"
+    ],
+    "answer": 3,
+    "explanation": "Tree shaking relies on static analysis, and ESM syntax fixes the module graph and export names before any code runs. CommonJS exports are assigned at runtime and require() can take computed paths, so bundlers must be conservative; file size, minification and Node support are not the reason.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Tree_shaking",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"
+    ],
+    "needsReview": false
+  }
+]

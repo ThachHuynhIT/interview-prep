@@ -3,7 +3,7 @@
 import type { CardState, Grade } from './sm2'
 import { GRADES } from './sm2'
 
-export const DATA_VERSION = 2
+export const DATA_VERSION = 3
 export const BACKUP_APP_ID = 'interview-prep'
 
 export interface ReviewLogEntry {
@@ -13,6 +13,22 @@ export interface ReviewLogEntry {
   grade: Grade
   /** Practice-mode answer: counted in progress stats but did not change the SM-2 schedule. */
   practice?: true
+}
+
+/** Running result for one multiple-choice question. */
+export interface McqStat {
+  right: number
+  wrong: number
+  /** Day of the latest answer. */
+  last: string
+  /** Whether the latest answer was correct ("wrong" review mode uses this). */
+  lastCorrect: boolean
+}
+
+export interface McqLogEntry {
+  id: string
+  day: string
+  correct: boolean
 }
 
 export interface Settings {
@@ -25,6 +41,9 @@ export interface AppData {
   reviews: ReviewLogEntry[]
   /** Question ids the user starred for later review. */
   starred: string[]
+  mcq: Record<string, McqStat>
+  /** Every quiz answer, for activity and streaks (bounded like the review log). */
+  mcqLog: McqLogEntry[]
   settings: Settings
 }
 
@@ -32,7 +51,7 @@ export interface AppData {
 export const MAX_REVIEW_LOG = 5000
 
 export function emptyData(): AppData {
-  return { version: DATA_VERSION, cards: {}, reviews: [], starred: [], settings: { newPerDay: 10 } }
+  return { version: DATA_VERSION, cards: {}, reviews: [], starred: [], mcq: {}, mcqLog: [], settings: { newPerDay: 10 } }
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -80,6 +99,8 @@ export function migrate(input: unknown): Result<AppData> {
   if (version < 1 || !Number.isInteger(version)) return { ok: false, error: `Không hỗ trợ phiên bản dữ liệu ${version}.` }
   // v1 → v2: added `starred` and the optional `practice` flag on reviews.
   if (version === 1) raw = { ...raw, version: 2, starred: [] }
+  // v2 → v3: added multiple-choice results.
+  if (raw.version === 2) raw = { ...raw, version: 3, mcq: {}, mcqLog: [] }
 
   if (!isObj(raw.cards)) return { ok: false, error: '"cards" phải là object.' }
   const cards: Record<string, CardState> = {}
@@ -95,12 +116,28 @@ export function migrate(input: unknown): Result<AppData> {
     return { ok: false, error: '"starred" phải là mảng id câu hỏi.' }
   const starred = [...new Set(raw.starred as string[])]
 
+  if (!isObj(raw.mcq)) return { ok: false, error: '"mcq" phải là object.' }
+  for (const [id, m] of Object.entries(raw.mcq)) {
+    if (!(isObj(m) && isNum(m.right, 0) && isNum(m.wrong, 0) && isDay(m.last) && typeof m.lastCorrect === 'boolean'))
+      return { ok: false, error: `Kết quả trắc nghiệm "${id}" không hợp lệ.` }
+  }
+  if (!Array.isArray(raw.mcqLog) || raw.mcqLog.some((e) => !(isObj(e) && typeof e.id === 'string' && isDay(e.day) && typeof e.correct === 'boolean')))
+    return { ok: false, error: '"mcqLog" không hợp lệ.' }
+
   const s = isObj(raw.settings) ? raw.settings : {}
   const newPerDay = isNum(s.newPerDay, 0) ? Math.min(100, Math.round(s.newPerDay)) : emptyData().settings.newPerDay
 
   return {
     ok: true,
-    value: { version: DATA_VERSION, cards, reviews: (raw.reviews as ReviewLogEntry[]).slice(-MAX_REVIEW_LOG), starred, settings: { newPerDay } },
+    value: {
+      version: DATA_VERSION,
+      cards,
+      reviews: (raw.reviews as ReviewLogEntry[]).slice(-MAX_REVIEW_LOG),
+      starred,
+      mcq: raw.mcq as Record<string, McqStat>,
+      mcqLog: (raw.mcqLog as McqLogEntry[]).slice(-MAX_REVIEW_LOG),
+      settings: { newPerDay },
+    },
   }
 }
 
@@ -153,4 +190,12 @@ export function recordPractice(data: AppData, id: string, grade: Grade, day: str
 export function toggleStar(data: AppData, id: string): AppData {
   const starred = data.starred.includes(id) ? data.starred.filter((x) => x !== id) : [...data.starred, id]
   return { ...data, starred }
+}
+
+/** Record one multiple-choice answer. */
+export function recordMcq(data: AppData, id: string, correct: boolean, day: string): AppData {
+  const prev = data.mcq[id] ?? { right: 0, wrong: 0, last: day, lastCorrect: correct }
+  const stat: McqStat = { right: prev.right + (correct ? 1 : 0), wrong: prev.wrong + (correct ? 0 : 1), last: day, lastCorrect: correct }
+  const mcqLog = [...data.mcqLog, { id, day, correct }].slice(-MAX_REVIEW_LOG)
+  return { ...data, mcq: { ...data.mcq, [id]: stat }, mcqLog }
 }

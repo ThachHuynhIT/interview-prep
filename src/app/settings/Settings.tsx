@@ -104,7 +104,7 @@ export function Settings() {
       <Card>
         <h2 className="text-lg font-semibold">Sao lưu / Khôi phục</h2>
         <p className="mt-1 text-sm text-muted">
-          Dữ liệu chỉ nằm trong trình duyệt này ({Object.keys(data.cards).length} thẻ đã học, {data.reviews.length} lượt ôn). Tải file JSON để chuyển máy hoặc
+          Dữ liệu chỉ nằm trong trình duyệt này ({Object.keys(data.cards).length} thẻ đã học, {data.reviews.length} lượt ôn, {Object.keys(data.mcq).length} câu trắc nghiệm đã làm). Tải file JSON để chuyển máy hoặc
           phòng khi xoá dữ liệu trình duyệt.
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">

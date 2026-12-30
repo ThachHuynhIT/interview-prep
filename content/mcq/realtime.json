@@ -1,0 +1,216 @@
+[
+  {
+    "id": "mcq-rt-readystate-open-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "What does this snippet log once the connection has been established?",
+    "code": "const ws = new WebSocket('wss://example.com/live');\nws.addEventListener('open', () => {\n  console.log(ws.readyState === WebSocket.OPEN, ws.readyState);\n});",
+    "options": [
+      "true 0",
+      "true 1",
+      "false 1",
+      "true 2"
+    ],
+    "answer": 1,
+    "explanation": "WebSocket.readyState uses the constants CONNECTING (0), OPEN (1), CLOSING (2) and CLOSED (3), and inside the open handler the state is OPEN. 0 is CONNECTING and 2 is CLOSING, so the other combinations are wrong.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/readyState"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-eventsource-one-way-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "A dashboard only needs to receive server-pushed updates (the client never sends messages back) over plain HTTP, with automatic reconnection built in. Which browser API fits best?",
+    "options": [
+      "WebSocket",
+      "BroadcastChannel",
+      "EventSource (Server-Sent Events)",
+      "navigator.sendBeacon()"
+    ],
+    "answer": 2,
+    "explanation": "EventSource opens a one-way, server-to-client stream over HTTP and the browser reconnects automatically when it drops. A WebSocket works but is two-way and you must build reconnection yourself; BroadcastChannel only talks between same-origin tabs, and sendBeacon sends data to the server, not from it.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/EventSource"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-send-while-connecting-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "What happens when this code runs in the browser?",
+    "code": "const ws = new WebSocket('wss://example.com/chat');\nws.send(JSON.stringify({ type: 'hello' }));",
+    "options": [
+      "The message is queued and sent automatically once the connection opens",
+      "The message is silently dropped and no error is reported",
+      "The connection is closed with code 1006",
+      "send() throws an InvalidStateError because readyState is still CONNECTING"
+    ],
+    "answer": 3,
+    "explanation": "Right after the constructor the socket is still CONNECTING, and calling send() in that state throws an InvalidStateError DOMException. The browser does not queue messages for you, so wait for the open event or keep your own outgoing queue.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/send"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-backoff-jitter-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "Your WebSocket client reconnects with exponential backoff. Why do teams also add random jitter to each delay?",
+    "options": [
+      "So that thousands of clients disconnected at the same moment do not all retry at exactly the same times and overload the server",
+      "So that the browser keeps the TCP connection alive between retries",
+      "So that messages sent during the outage are delivered in order",
+      "So that the server can tell reconnecting clients apart from new ones"
+    ],
+    "answer": 0,
+    "explanation": "Without jitter, every client that lost the connection at the same moment retries on the same schedule, creating synchronized spikes (a thundering herd). Jitter spreads retries out; it has nothing to do with keep-alive, message ordering or client identification.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-sse-last-event-id-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "Your Server-Sent Events stream includes an `id:` line with every event. When the connection drops and EventSource reconnects, how can the server resume from where the client left off?",
+    "options": [
+      "The browser replays all buffered events to the server so it can deduplicate them",
+      "The browser sends the last received id in the Last-Event-ID request header",
+      "The browser appends ?lastEventId=... to the stream URL",
+      "It cannot; SSE has no resume mechanism, so you must switch to WebSockets"
+    ],
+    "answer": 1,
+    "explanation": "EventSource remembers the last event id it received and sends it in the Last-Event-ID HTTP header when it reconnects, so the server can send the events the client missed. It does not change the URL or replay events back to the server.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "https://html.spec.whatwg.org/multipage/server-sent-events.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-backoff-output-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "What does this reconnect-delay helper log?",
+    "code": "const delay = (attempt) => Math.min(30000, 1000 * 2 ** attempt);\nconsole.log([0, 3, 5, 6].map(delay).join(', '));",
+    "options": [
+      "0, 8000, 32000, 64000",
+      "1000, 6000, 10000, 12000",
+      "1000, 8000, 30000, 30000",
+      "1000, 8000, 32000, 30000"
+    ],
+    "answer": 2,
+    "explanation": "2 ** attempt gives 1, 8, 32 and 64, so the raw delays are 1000, 8000, 32000 and 64000 ms, and Math.min caps the last two at 30000. Forgetting the cap or that 2 ** 0 is 1 gives the other answers.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Exponentiation"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-websocket-auth-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "Which statement about authenticating a WebSocket connection from browser JavaScript is correct?",
+    "options": [
+      "You can pass an Authorization header in the second argument of the WebSocket constructor",
+      "The browser WebSocket API cannot set custom headers, so common options are cookies, a short-lived token in the URL, or an auth message sent right after the connection opens",
+      "WebSocket connections are authenticated automatically by CORS, so no extra step is needed",
+      "You must open the connection with fetch() first and then upgrade it to a WebSocket manually"
+    ],
+    "answer": 1,
+    "explanation": "The constructor's second argument is a list of subprotocols, not headers, and the browser API offers no way to add an Authorization header. WebSockets are not subject to CORS (the server must check the Origin header itself), and fetch() cannot be upgraded to a WebSocket.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/WebSocket"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-binary-type-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "The server sends binary frames to a browser WebSocket and you did not change any settings. What type is `event.data` in the message handler, and how do you get an ArrayBuffer instead?",
+    "options": [
+      "It is a Blob by default; set ws.binaryType = 'arraybuffer' before messages arrive",
+      "It is an ArrayBuffer by default; no change is needed",
+      "It is a base64 string by default; decode it with atob()",
+      "It is a Uint8Array by default; call .buffer on it"
+    ],
+    "answer": 0,
+    "explanation": "WebSocket.binaryType defaults to 'blob', so binary messages arrive as Blob objects. Setting binaryType to 'arraybuffer' makes them arrive as ArrayBuffer; the browser never converts binary frames to base64 strings or Uint8Array for you.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/binaryType"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-close-code-range-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "Your server wants to close a WebSocket with a custom code that means 'session expired' so the client can redirect to login. Which range of close codes is set aside for applications to use privately?",
+    "options": [
+      "1000-1015",
+      "2000-2999",
+      "3000-3999",
+      "4000-4999"
+    ],
+    "answer": 3,
+    "explanation": "Codes 4000-4999 are for private use: applications can agree on them without registering them. 1000-1015 are defined by the protocol (for example 1000 is normal closure), 1016-2999 are reserved for future protocol revisions and extensions, and 3000-3999 must be registered with IANA for use by libraries, frameworks and applications.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-sequence-replay-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "After a reconnect, users of your live order board sometimes see missing updates or the same update applied twice. Which design fixes both problems most reliably?",
+    "options": [
+      "Increase the heartbeat frequency so disconnects are detected sooner",
+      "Reload the whole page whenever the socket reconnects",
+      "Have the server stamp each event with a monotonically increasing sequence number; the client tracks the last applied number, asks the server to replay everything after it on reconnect, and ignores events it has already applied",
+      "Sort incoming events on the client by the client's local Date.now() when they arrive"
+    ],
+    "answer": 2,
+    "explanation": "Sequence numbers let the client detect gaps (and request a replay from the last applied number) and drop duplicates, which makes applying events idempotent. Faster heartbeats only shorten detection time, a full reload is heavy and still racy, and client arrival time says nothing about server order.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-fanout-backplane-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "Your WebSocket service now runs on 8 server instances behind a load balancer. A message published by a user connected to instance A must reach subscribers connected to all instances. What is the standard approach?",
+    "options": [
+      "Enable sticky sessions on the load balancer; that alone delivers the message to every instance",
+      "Publish each message to a shared pub/sub backplane (for example Redis pub/sub or a message broker); every instance subscribes and forwards it to its own connected clients",
+      "Have each browser open a WebSocket to all 8 instances at once",
+      "Store messages in the database and have every client poll it every second"
+    ],
+    "answer": 1,
+    "explanation": "A pub/sub backplane lets any instance publish once while every instance receives the message and pushes it to its local connections. Sticky sessions only keep one client on the same instance and do not share messages between instances; connecting to every instance or polling the database does not scale.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-rt-batch-ui-updates-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "A price feed pushes about 500 WebSocket messages per second and calling setState for each message freezes a React table. Which change helps most while keeping the data current?",
+    "options": [
+      "Write incoming messages into a mutable buffer keyed by symbol and flush the latest values to state at most once per animation frame (requestAnimationFrame)",
+      "Wrap the table in React.memo and keep calling setState for every message",
+      "Open a second WebSocket so each connection carries half of the messages",
+      "Move the setState calls into setTimeout(fn, 0) so each update is delayed by one task"
+    ],
+    "answer": 0,
+    "explanation": "Coalescing messages by key and flushing once per frame turns hundreds of renders into at most one per frame, and only the latest value per symbol is shown anyway. React.memo does not reduce the number of state updates, a second socket delivers the same volume, and setTimeout(fn, 0) still schedules one update per message.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame"
+    ],
+    "needsReview": false
+  }
+]

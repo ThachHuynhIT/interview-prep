@@ -1,0 +1,197 @@
+[
+  {
+    "id": "mcq-sec-react-dangerously-set-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "React escapes strings rendered in JSX. Which of these renders user-supplied HTML without escaping and is therefore the most likely source of XSS in a React component?",
+    "options": [
+      "<p>{comment.text}</p>",
+      "<p title={comment.text} />",
+      "<p dangerouslySetInnerHTML={{ __html: comment.html }} />",
+      "<p>{String(comment.text)}</p>"
+    ],
+    "answer": 2,
+    "explanation": "dangerouslySetInnerHTML inserts raw HTML, so untrusted content must be sanitized (for example with a vetted sanitizer) before using it. Text children and attribute values in JSX are escaped by React, so the other options render the text safely.",
+    "sources": ["https://react.dev/reference/react-dom/components/common", "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-next-public-secret-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "A Next.js developer stores a payment provider secret key in NEXT_PUBLIC_PAYMENT_SECRET so a client component can use it. What is the problem?",
+    "options": [
+      "Variables prefixed with NEXT_PUBLIC_ are inlined into the JavaScript sent to the browser at build time, so anyone can read the secret",
+      "NEXT_PUBLIC_ variables are only available on the server, so the client component will get undefined",
+      "Next.js encrypts NEXT_PUBLIC_ variables, so there is no problem",
+      "The variable will change on every request, breaking payments"
+    ],
+    "answer": 0,
+    "explanation": "Next.js replaces process.env.NEXT_PUBLIC_* references with hard-coded values during next build, so the value ships in the client bundle and is frozen at build time. Secrets must stay in non-prefixed variables used only on the server, for example in a Route Handler or Server Action.",
+    "sources": ["https://nextjs.org/docs/app/guides/environment-variables"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-client-validation-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "A signup form validates email format and password length in the browser. Why must the server validate the same data again?",
+    "options": [
+      "Browsers sometimes run validation code twice",
+      "Server validation is only needed for performance reasons",
+      "Client-side validation does not work on mobile browsers",
+      "An attacker can bypass the UI and send any request directly to the API, so client checks are only a usability aid"
+    ],
+    "answer": 3,
+    "explanation": "Anything in the browser is under the user's control: requests can be crafted with curl or modified in DevTools. Client-side validation improves UX with fast feedback, but the server is the only place where validation can be enforced.",
+    "sources": ["https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-clickjacking-header-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "Your banking dashboard must not be embedded in an <iframe> on other sites, to prevent clickjacking. Which response header is the modern way to enforce this?",
+    "options": [
+      "Strict-Transport-Security: max-age=31536000",
+      "Content-Security-Policy: frame-ancestors 'self'",
+      "Access-Control-Allow-Origin: https://bank.example",
+      "X-Content-Type-Options: nosniff"
+    ],
+    "answer": 1,
+    "explanation": "The CSP frame-ancestors directive controls which origins may embed the page; X-Frame-Options is the older equivalent. HSTS enforces HTTPS, CORS headers control cross-origin reads by scripts, and nosniff stops MIME type sniffing.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors", "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-user-url-href-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "Users can set a 'website' link on their profile, rendered as <a href={profile.website}>. What is the most robust way to prevent a javascript: URL from being used for XSS?",
+    "options": [
+      "HTML-escape the URL string before rendering it",
+      "Run encodeURIComponent on the whole URL",
+      "Parse it with new URL() and only allow the http: and https: protocols, rejecting anything else",
+      "Check that the string does not start with the exact text 'javascript:'"
+    ],
+    "answer": 2,
+    "explanation": "An allowlist of schemes checked on the parsed URL handles case changes, leading whitespace and other tricks that defeat a simple prefix denylist. HTML escaping does not neutralize a javascript: scheme in an href, and encodeURIComponent breaks valid URLs without addressing the scheme.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/URL/URL", "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-postmessage-origin-check-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "What is wrong with this message handler, which should only accept messages from https://trusted.example?",
+    "code": "window.addEventListener('message', (event) => {\n  if (!event.origin.includes('trusted.example')) return\n  applySettings(event.data)\n})",
+    "options": [
+      "event.origin is always 'null' for cross-origin messages, so the check never passes",
+      "A page on an attacker-controlled origin such as https://trusted.example.attacker.io also passes the substring check",
+      "message listeners must be registered on document, not window",
+      "event.data must be parsed with JSON.parse before checking the origin"
+    ],
+    "answer": 1,
+    "explanation": "includes() matches any origin containing the text, so attacker-registered hostnames pass; compare event.origin with an exact allowlist such as event.origin === 'https://trusted.example', and still validate event.data. event.origin holds the sender's real origin, and message events are dispatched on window.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-samesite-get-csrf-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "The session cookie is SameSite=Lax. The app deletes a project with GET /projects/42/delete. Is this endpoint protected from CSRF?",
+    "options": [
+      "No, because Lax cookies are sent on cross-site top-level GET navigations, so a link or redirect on an attacker's site can trigger the delete",
+      "Yes, SameSite=Lax blocks every cross-site request",
+      "Yes, because GET requests cannot change server state",
+      "No, but only if the cookie is also marked HttpOnly"
+    ],
+    "answer": 0,
+    "explanation": "Lax still sends cookies when the user navigates top-level to your site with GET, so a state-changing GET is exploitable. Use POST/DELETE for state changes (plus CSRF tokens or origin checks as defense in depth); HttpOnly is unrelated to whether the cookie is sent.",
+    "sources": ["https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-sri-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "You load a library from a public CDN with <script src=\"https://cdn.example/lib.min.js\" integrity=\"sha384-...\" crossorigin=\"anonymous\">. What does the integrity attribute do?",
+    "options": [
+      "It encrypts the script so the CDN cannot read it",
+      "It makes the browser download the script over HTTP/2",
+      "It makes the browser hash the downloaded file and refuse to execute it if the hash does not match",
+      "It lets the script access cookies from the CDN's origin"
+    ],
+    "answer": 2,
+    "explanation": "Subresource Integrity protects against a compromised or modified CDN file: a mismatching hash blocks the resource. The crossorigin attribute is needed for cross-origin SRI checks; SRI does not encrypt anything, change the protocol or grant cookie access.",
+    "sources": ["https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-token-localstorage-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "What is the main security risk of storing an access token in localStorage?",
+    "options": [
+      "The token is deleted whenever the tab is closed",
+      "The browser automatically attaches it to every request, which enables CSRF",
+      "Other websites can read it through window.localStorage",
+      "Any JavaScript running on your origin, including injected XSS payloads or a compromised dependency, can read and exfiltrate it"
+    ],
+    "answer": 3,
+    "explanation": "localStorage is readable by every script on the same origin, so an XSS bug turns into token theft. It persists across tab closes (sessionStorage is the one cleared), is not sent automatically (that is cookies, the CSRF concern), and is isolated per origin.",
+    "sources": ["https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-open-redirect-bypass-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "After login the app redirects to a returnTo query parameter, using this check to allow only same-site paths. Which value bypasses it and sends the user to another site?",
+    "code": "const returnTo = params.get('returnTo') ?? '/'\nif (returnTo.startsWith('/')) {\n  window.location.assign(returnTo)\n}",
+    "options": [
+      "/dashboard?tab=evil",
+      "https://evil.example",
+      "javascript:alert(1)",
+      "//evil.example"
+    ],
+    "answer": 3,
+    "explanation": "'//evil.example' starts with '/' but is a protocol-relative URL, which resolves to https://evil.example/. The other values either stay on your site or fail the startsWith check; a safer approach resolves the value with new URL(returnTo, location.origin) and verifies that its origin equals location.origin.",
+    "sources": ["https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html", "https://developer.mozilla.org/en-US/docs/Web/API/URL/URL"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-prototype-pollution-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "What does the last line log?",
+    "code": "function merge(target, source) {\n  for (const key in source) {\n    if (typeof source[key] === 'object' && source[key] !== null) {\n      if (!target[key]) target[key] = {}\n      merge(target[key], source[key])\n    } else target[key] = source[key]\n  }\n}\nmerge({}, JSON.parse('{\"__proto__\": {\"isAdmin\": true}}'))\nconst user = {}\nconsole.log(user.isAdmin)",
+    "options": [
+      "undefined",
+      "true",
+      "false",
+      "It throws a TypeError"
+    ],
+    "answer": 1,
+    "explanation": "JSON.parse creates an own property named __proto__, and target['__proto__'] on a plain object is Object.prototype, so the merge writes isAdmin onto Object.prototype and every object inherits it. Defenses include skipping __proto__, constructor and prototype keys, using Object.create(null) or Map, and validating input with a schema.",
+    "sources": ["https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html", "https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Prototype_pollution"],
+    "needsReview": false
+  },
+  {
+    "id": "mcq-sec-strict-csp-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "You are adding a Content Security Policy to a server-rendered app mainly to mitigate XSS. Which script-src policy gives the strongest protection while still allowing your own inline bootstrap script?",
+    "options": [
+      "script-src 'self' 'unsafe-inline'",
+      "script-src https: 'unsafe-eval'",
+      "script-src 'nonce-{random value generated per response}' 'strict-dynamic'",
+      "script-src *"
+    ],
+    "answer": 2,
+    "explanation": "A nonce-based strict CSP only runs scripts carrying the unpredictable per-response nonce, and 'strict-dynamic' lets those trusted scripts load their dependencies. 'unsafe-inline' allows any injected inline script, and host-wide allowlists such as https: or * are easy to bypass.",
+    "sources": ["https://web.dev/articles/strict-csp", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"],
+    "needsReview": false
+  }
+]

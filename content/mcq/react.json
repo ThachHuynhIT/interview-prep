@@ -1,0 +1,333 @@
+[
+  {
+    "topic": "react",
+    "id": "mcq-react-and-operator-zero-01",
+    "level": "junior",
+    "question": "What does this component render when items is an empty array?",
+    "code": "function List({ items }) {\n  return (\n    <div>\n      {items.length && <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>}\n    </div>\n  )\n}",
+    "options": [
+      "An empty <div></div>",
+      "A <div> containing an empty <ul>",
+      "<div>0</div>",
+      "It throws because a number is not a valid child"
+    ],
+    "answer": 2,
+    "explanation": "items.length is 0, so the && expression evaluates to 0, and React renders numbers (unlike false, null and undefined). Use items.length > 0 && ... or a ternary so the condition is a real boolean.",
+    "sources": [
+      "https://react.dev/learn/conditional-rendering"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-list-key-choice-01",
+    "level": "junior",
+    "question": "A todo list lets users add, delete and reorder items. Which value is the best key for each rendered todo?",
+    "options": [
+      "The array index from map()",
+      "A stable id that comes with each todo, such as todo.id",
+      "Math.random() generated during render",
+      "JSON.stringify(todo)"
+    ],
+    "answer": 1,
+    "explanation": "Keys must be stable and unique among siblings so React can match items across renders. Indexes shift when items are inserted, deleted or reordered; Math.random() changes every render and remounts everything; a stringified object changes whenever any field is edited.",
+    "sources": [
+      "https://react.dev/learn/rendering-lists"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-batched-setstate-01",
+    "level": "mid",
+    "question": "count starts at 0. What is displayed after one click?",
+    "code": "function Counter() {\n  const [count, setCount] = useState(0)\n  function handleClick() {\n    setCount(count + 1)\n    setCount(count + 1)\n    setCount(count + 1)\n  }\n  return <button onClick={handleClick}>{count}</button>\n}",
+    "options": [
+      "1",
+      "3",
+      "0, because state updates inside handlers are ignored",
+      "2"
+    ],
+    "answer": 0,
+    "explanation": "count is a snapshot equal to 0 for the whole handler, so each call queues \"replace with 1\". React batches the updates and re-renders once with 1. Use setCount((c) => c + 1) to get 3.",
+    "sources": [
+      "https://react.dev/learn/queueing-a-series-of-state-updates"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-mixed-updater-queue-01",
+    "level": "mid",
+    "question": "number starts at 0. After the handler runs, what is the next rendered value of number?",
+    "code": "function handleClick() {\n  setNumber(number + 5)\n  setNumber((n) => n + 1)\n}",
+    "options": [
+      "1",
+      "5",
+      "11",
+      "6"
+    ],
+    "answer": 3,
+    "explanation": "React processes the queue in order: the first call replaces the value with 0 + 5 = 5, then the updater function receives 5 and returns 6. The updater uses the queued value, not the render snapshot.",
+    "sources": [
+      "https://react.dev/learn/queueing-a-series-of-state-updates"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-effect-no-deps-01",
+    "level": "junior",
+    "question": "When does an effect declared as useEffect(() => { ... }) with no dependency array run?",
+    "options": [
+      "Only once, after the first render",
+      "After every render of the component",
+      "Only when the component unmounts",
+      "Before every render, so it can prepare data"
+    ],
+    "answer": 1,
+    "explanation": "Without a dependency array the effect runs after the initial render and after every re-render. An empty array [] means only after mount; the cleanup function, not the effect body, runs on unmount.",
+    "sources": [
+      "https://react.dev/reference/react/useEffect"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-stale-interval-closure-01",
+    "level": "mid",
+    "question": "This counter is supposed to increase every second. What actually happens, and what is the best fix?",
+    "code": "const [count, setCount] = useState(0)\nuseEffect(() => {\n  const id = setInterval(() => setCount(count + 1), 1000)\n  return () => clearInterval(id)\n}, [])",
+    "options": [
+      "It counts twice per second in StrictMode; remove StrictMode",
+      "It never starts because the interval is cleared immediately; remove the cleanup",
+      "It stays at 0 because state set inside timers is ignored; use a ref instead of state",
+      "It goes to 1 and stays there because the callback captured count = 0; use setCount((c) => c + 1)"
+    ],
+    "answer": 3,
+    "explanation": "The effect runs once, so the interval callback closes over the first render where count is 0 and keeps setting 1. An updater function reads the latest queued value without adding count as a dependency. StrictMode remounts the effect but the cleanup clears the extra interval.",
+    "sources": [
+      "https://react.dev/learn/removing-effect-dependencies"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-ref-no-rerender-01",
+    "level": "junior",
+    "question": "Inside a click handler you run ref.current = ref.current + 1 on a ref created with useRef(0). What happens?",
+    "options": [
+      "The value is updated but the component does not re-render",
+      "The component re-renders, like calling a state setter",
+      "React throws because refs are read-only",
+      "The change is lost on the next render because refs reset each render"
+    ],
+    "answer": 0,
+    "explanation": "A ref is a mutable container that persists across renders; changing ref.current does not schedule a render. Use state when the value must appear on screen, and avoid reading or writing refs during rendering.",
+    "sources": [
+      "https://react.dev/learn/referencing-values-with-refs"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-memo-inline-callback-01",
+    "level": "mid",
+    "question": "Row is wrapped in React.memo, but it still re-renders every time Parent renders. What is the most likely cause?",
+    "code": "const Row = memo(function Row({ item, onSelect }) { /* ... */ })\n\nfunction Parent({ item }) {\n  const [tick, setTick] = useState(0)\n  return <Row item={item} onSelect={() => console.log(item.id)} />\n}",
+    "options": [
+      "memo only works for class components",
+      "memo compares props deeply and cannot compare functions",
+      "A new onSelect function is created on every render, so the shallow prop comparison fails",
+      "Components inside a parent always re-render, memo only skips the first render"
+    ],
+    "answer": 2,
+    "explanation": "memo compares each prop with Object.is, and an inline arrow function has a new identity on every render. Wrapping it in useCallback (or letting the React Compiler memoize it) keeps the reference stable so memo can skip the render.",
+    "sources": [
+      "https://react.dev/reference/react/memo"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-context-object-value-01",
+    "level": "senior",
+    "question": "Every component that reads AuthContext re-renders whenever AuthProvider re-renders, even when user has not changed. Which change fixes this?",
+    "code": "function AuthProvider({ children }) {\n  const [user, setUser] = useState(null)\n  const login = (u) => setUser(u)\n  return (\n    <AuthContext value={{ user, login }}>{children}</AuthContext>\n  )\n}",
+    "options": [
+      "Wrap every consumer component in React.memo",
+      "Memoize the value with useMemo (and login with useCallback) so the object identity only changes when user changes",
+      "Store the context value in a useRef instead of state",
+      "Move the provider inside each consumer component"
+    ],
+    "answer": 1,
+    "explanation": "The object literal is a new value on every render, so React treats the context as changed and re-renders all consumers. memo does not help because context changes bypass it, and a ref would stop consumers from updating at all.",
+    "sources": [
+      "https://react.dev/reference/react/useContext"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-error-boundary-scope-01",
+    "level": "mid",
+    "question": "Which error will an error boundary placed above the component NOT catch?",
+    "options": [
+      "An error thrown while a child component is rendering",
+      "An error thrown in a child class component constructor",
+      "An error thrown inside a button onClick handler in a child",
+      "An error thrown in a child componentDidMount method"
+    ],
+    "answer": 2,
+    "explanation": "Error boundaries catch errors during rendering, in lifecycle methods and in constructors of the tree below them. Errors in event handlers, asynchronous code such as setTimeout, and server rendering are not caught; handle those with try/catch or by storing the error in state.",
+    "sources": [
+      "https://react.dev/reference/react/Component"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-strictmode-double-effect-01",
+    "level": "junior",
+    "question": "In development with <StrictMode>, your effect that opens a WebSocket connection logs \"connect\", \"disconnect\", \"connect\" on mount. What does this mean?",
+    "options": [
+      "React runs an extra setup and cleanup cycle in development to reveal missing cleanup; it does not happen in production",
+      "The component is mounted twice in production too, so you should guard with a global flag",
+      "The dependency array is wrong and the effect is running on every render",
+      "StrictMode is detecting a memory leak and will throw in the next render"
+    ],
+    "answer": 0,
+    "explanation": "StrictMode intentionally runs setup, cleanup, then setup again in development to check that your cleanup mirrors your setup. If the user cannot see a difference, the effect is correct; the extra cycle does not happen in production.",
+    "sources": [
+      "https://react.dev/reference/react/StrictMode"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-layout-effect-measure-01",
+    "level": "mid",
+    "question": "A tooltip must measure its own height and then position itself above the target without visible flicker. Which hook should do the measuring?",
+    "options": [
+      "useEffect",
+      "useMemo",
+      "useLayoutEffect",
+      "useInsertionEffect"
+    ],
+    "answer": 2,
+    "explanation": "useLayoutEffect runs after React updates the DOM but before the browser paints, so you can read layout and re-render before the user sees the wrong position. useEffect usually runs after paint and can flicker; useMemo runs during render before the DOM exists; useInsertionEffect is meant for CSS-in-JS libraries and runs before refs are attached.",
+    "sources": [
+      "https://react.dev/reference/react/useLayoutEffect"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-deferred-value-search-01",
+    "level": "senior",
+    "question": "Typing in a search box feels laggy because every keystroke re-renders a large filtered list. Which React API keeps the input responsive by rendering the list with a lagging version of the query?",
+    "options": [
+      "useMemo around the filtered list",
+      "useDeferredValue on the query",
+      "useLayoutEffect to filter before paint",
+      "useId to give each row a stable id"
+    ],
+    "answer": 1,
+    "explanation": "useDeferredValue lets React render the urgent input update first and re-render the expensive list with the deferred value in the background, interrupting it if the user keeps typing. useMemo only helps if the inputs are unchanged, which they are not on each keystroke; the other two do not affect render priority.",
+    "sources": [
+      "https://react.dev/reference/react/useDeferredValue"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-snapshot-new-object-01",
+    "level": "senior",
+    "question": "This hook triggers the error \"The result of getSnapshot should be cached\". Why?",
+    "code": "function getSnapshot() {\n  return { online: navigator.onLine }\n}\nfunction useOnline() {\n  return useSyncExternalStore(subscribe, getSnapshot)\n}",
+    "options": [
+      "subscribe must be defined inside the component",
+      "useSyncExternalStore cannot be used with browser APIs",
+      "getSnapshot must be an async function",
+      "getSnapshot returns a new object on every call, so React thinks the store changed every time"
+    ],
+    "answer": 3,
+    "explanation": "React compares snapshots with Object.is, so a fresh object each call looks like a change and causes endless re-renders. Return the primitive navigator.onLine, or return the same cached object until the data actually changes.",
+    "sources": [
+      "https://react.dev/reference/react/useSyncExternalStore"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-hydration-time-mismatch-01",
+    "level": "senior",
+    "question": "A server-rendered component shows {new Date().toLocaleTimeString()} and causes a hydration mismatch. What is the recommended fix when the client must show a different value?",
+    "options": [
+      "Render a placeholder first, then set an isClient flag in useEffect and show the time on the second pass",
+      "Add suppressHydrationWarning to the root <html> element",
+      "Compute the time inside useLayoutEffect on the server",
+      "Wrap the component in React.memo so it does not re-render during hydration"
+    ],
+    "answer": 0,
+    "explanation": "Two-pass rendering makes the first client render match the server HTML, then an effect switches to client-only content. suppressHydrationWarning only silences a one-level text mismatch on that element, and layout effects do not run on the server.",
+    "sources": [
+      "https://react.dev/reference/react-dom/client/hydrateRoot"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-ref-as-prop-19-01",
+    "level": "mid",
+    "question": "In React 19, how does a function component MyInput receive a ref that its parent passes as <MyInput ref={inputRef} />?",
+    "options": [
+      "It must be wrapped in forwardRef; ref is never passed as a prop",
+      "It reads ref from its props, like any other prop, and passes it to the <input>",
+      "It calls useImperativeHandle with no arguments to receive the ref",
+      "Refs cannot be attached to function components"
+    ],
+    "answer": 1,
+    "explanation": "Since React 19, ref is available as a regular prop for function components and forwardRef is no longer necessary (it still works but is now a legacy API). useImperativeHandle customizes what the ref exposes; it does not receive it by itself.",
+    "sources": [
+      "https://react.dev/reference/react/forwardRef"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-compiler-purpose-01",
+    "level": "senior",
+    "question": "What does the React Compiler do?",
+    "options": [
+      "It compiles components to WebAssembly so they render faster",
+      "It replaces the virtual DOM with direct DOM updates",
+      "It converts class components to function components",
+      "It automatically memoizes components and values at build time, reducing the need for manual useMemo, useCallback and memo"
+    ],
+    "answer": 3,
+    "explanation": "The React Compiler is a build-time tool that analyzes components and inserts memoization automatically. It relies on your code following the Rules of React and does not change the rendering model or rewrite class components.",
+    "sources": [
+      "https://react.dev/learn/react-compiler/introduction"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "react",
+    "id": "mcq-react-useid-label-01",
+    "level": "junior",
+    "question": "A reusable form field needs a unique id to connect <label htmlFor> with its <input>, and the app is server-rendered. What should you use?",
+    "options": [
+      "useState(() => Math.random().toString())",
+      "A module-level counter incremented on every render",
+      "useId()",
+      "useMemo(() => crypto.randomUUID(), [])"
+    ],
+    "answer": 2,
+    "explanation": "useId produces an id that is unique in the tree and identical on the server and client, so hydration matches. Random values and render counters differ between server and client (or between renders) and cause hydration mismatches.",
+    "sources": [
+      "https://react.dev/reference/react/useId"
+    ],
+    "needsReview": false
+  }
+]

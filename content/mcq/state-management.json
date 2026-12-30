@@ -1,0 +1,214 @@
+[
+  {
+    "topic": "state-management",
+    "id": "mcq-state-push-no-rerender-01",
+    "level": "junior",
+    "question": "Clicking Add does not update the list on screen. Why?",
+    "code": "const [items, setItems] = useState(['a'])\nfunction add() {\n  items.push('b')\n  setItems(items)\n}",
+    "options": [
+      "push() is asynchronous, so the new item is added after the render",
+      "setItems must be called before push()",
+      "useState cannot hold arrays; use useReducer instead",
+      "The same array reference is passed to setItems, so React sees no change and skips the re-render"
+    ],
+    "answer": 3,
+    "explanation": "React compares the new state with Object.is; mutating the array and passing the same reference looks unchanged. Create a new array instead, for example setItems([...items, \"b\"]).",
+    "sources": [
+      "https://react.dev/learn/updating-arrays-in-state"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-lift-sibling-01",
+    "level": "junior",
+    "question": "Two sibling components, a filter input and a results list, both need the current filter text. Without adding a library, what is the standard React approach?",
+    "options": [
+      "Lift the state up to their closest common parent and pass it down as props",
+      "Keep a copy of the state in each sibling and sync them with useEffect",
+      "Store the filter in a module-level variable that both import",
+      "Have the list read the input value from the DOM with document.querySelector"
+    ],
+    "answer": 0,
+    "explanation": "Lifting state up gives one source of truth that the parent passes down along with an update function. Duplicated state drifts out of sync, and module variables or DOM reads do not trigger re-renders.",
+    "sources": [
+      "https://react.dev/learn/sharing-state-between-components"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-children-before-context-01",
+    "level": "junior",
+    "question": "Several layout components only forward a user prop down to a deeply nested Avatar. Before introducing Context, what does the React documentation suggest trying?",
+    "options": [
+      "Copying user into each layout component with useState",
+      "Extracting components and passing JSX as children so the layouts no longer need the prop",
+      "Storing user in localStorage and reading it in Avatar",
+      "Converting the layout components to class components"
+    ],
+    "answer": 1,
+    "explanation": "Composition often removes drilling: the parent that has user renders <Avatar user={user} /> and passes it through as children, so intermediate layouts never see the prop. Context is the next step when that is not enough.",
+    "sources": [
+      "https://react.dev/learn/passing-data-deeply-with-context"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-server-state-kind-01",
+    "level": "junior",
+    "question": "A product list is fetched from an API, cached, and can become out of date when other users edit products. What kind of state is this?",
+    "options": [
+      "Local UI state",
+      "Form state",
+      "Server state",
+      "Derived state"
+    ],
+    "answer": 2,
+    "explanation": "Server state is owned by the backend: the client only holds a cached copy that can go stale, so it needs fetching, caching and revalidation (tools like TanStack Query focus on this). UI state such as an open dropdown is owned entirely by the client.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-derived-fullname-01",
+    "level": "mid",
+    "question": "What is the best way to improve this component?",
+    "code": "const [firstName, setFirstName] = useState('')\nconst [lastName, setLastName] = useState('')\nconst [fullName, setFullName] = useState('')\nuseEffect(() => {\n  setFullName(firstName + ' ' + lastName)\n}, [firstName, lastName])",
+    "options": [
+      "Replace useEffect with useLayoutEffect so fullName updates before paint",
+      "Remove the fullName state and compute const fullName = firstName + \" \" + lastName during render",
+      "Store all three values in one object so they update together",
+      "Wrap setFullName in useCallback"
+    ],
+    "answer": 1,
+    "explanation": "fullName is derived from existing state, so storing it adds an extra render with a stale value and a chance to get out of sync. Calculating it during render is simpler and always correct; the other options keep the redundant state.",
+    "sources": [
+      "https://react.dev/learn/you-might-not-need-an-effect"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-rtk-immer-mutation-01",
+    "level": "mid",
+    "question": "Inside a Redux Toolkit createSlice reducer you write state.value += 1. Why is this safe even though Redux requires immutable updates?",
+    "code": "const counterSlice = createSlice({\n  name: 'counter',\n  initialState: { value: 0 },\n  reducers: {\n    increment(state) { state.value += 1 },\n  },\n})",
+    "options": [
+      "createSlice wraps reducers with Immer, which turns the \"mutation\" of a draft into a new immutable state",
+      "Redux Toolkit deep-clones the whole store before every action",
+      "Redux no longer requires immutability since version 4",
+      "It is not safe; it only works because the value is a number"
+    ],
+    "answer": 0,
+    "explanation": "Redux Toolkit uses Immer: reducers receive a draft, and Immer produces a new state object with structural sharing based on the changes. It does not deep-clone the store, and immutability is still required for change detection.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-query-stale-default-01",
+    "level": "mid",
+    "question": "In TanStack Query with the default staleTime of 0, a component mounts and the cache already has data for its query key. What happens?",
+    "options": [
+      "The component waits in a loading state until a fresh request finishes",
+      "The cached data is used and no request is made until gcTime expires",
+      "The cache is cleared and the query starts from scratch",
+      "The cached data is returned immediately and a background refetch updates it"
+    ],
+    "answer": 3,
+    "explanation": "With staleTime 0, cached data is considered stale right away: the query shows it instantly (stale-while-revalidate) and refetches in the background on mount. gcTime controls when unused cache entries are garbage collected, not freshness.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-zustand-selector-01",
+    "level": "mid",
+    "question": "A Zustand store holds count and many unrelated fields. A component only displays count but re-renders whenever any field changes. What is the usual fix?",
+    "code": "const useStore = create((set) => ({ count: 0, user: null, theme: 'light' /* ... */ }))\n\nfunction CountBadge() {\n  const { count } = useStore()\n  return <span>{count}</span>\n}",
+    "options": [
+      "Wrap CountBadge in React.memo",
+      "Move count into React Context",
+      "Select only what you need: const count = useStore((s) => s.count)",
+      "Call useStore inside a useEffect"
+    ],
+    "answer": 2,
+    "explanation": "Calling the hook without a selector subscribes to the entire state, so any change re-renders the component. A selector makes Zustand compare only the selected value; memo does not help because the subscription, not the props, triggers the render.",
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-url-candidate-01",
+    "level": "mid",
+    "question": "Which piece of state is the best candidate to store in the URL query string?",
+    "options": [
+      "Whether a dropdown menu is currently open",
+      "The search filter and page number of a product list",
+      "The user access token",
+      "Text the user is typing into a comment box before submitting"
+    ],
+    "answer": 1,
+    "explanation": "Filters and pagination benefit from being shareable, bookmarkable, restored on reload and handled by the back button. Transient UI state and in-progress input do not need that, and tokens in URLs leak through history, logs and Referer headers.",
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-normalize-benefit-01",
+    "level": "senior",
+    "question": "An API returns posts that each embed a full author object, and the same author appears in many posts. What is the main benefit of normalizing this into posts and authors keyed by id?",
+    "options": [
+      "It makes the JSON response smaller over the network",
+      "Each author is stored once, so an update in one place is reflected everywhere and data cannot get out of sync",
+      "React can skip reconciliation for normalized data",
+      "It removes the need for keys when rendering lists"
+    ],
+    "answer": 1,
+    "explanation": "Normalization removes duplicated records so updates touch a single entity and lookups by id are cheap. It happens on the client after the response arrives, so it does not shrink the payload, and React rendering rules are unchanged.",
+    "sources": [
+      "https://react.dev/learn/choosing-the-state-structure"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-optimistic-rollback-01",
+    "level": "senior",
+    "question": "You optimistically add a comment to the cached list before the POST request completes. The request fails. What is the best way to handle it?",
+    "options": [
+      "Restore the snapshot taken before the optimistic change, tell the user it failed, then refetch or invalidate to resync with the server",
+      "Keep the optimistic comment so the UI does not flicker; it will be fixed on the next page load",
+      "Reload the whole page to reset all state",
+      "Retry the request in an infinite loop until it succeeds"
+    ],
+    "answer": 0,
+    "explanation": "A robust optimistic update saves the previous state, applies the change, rolls back on error with clear feedback, and revalidates when the request settles. Leaving the fake data shows something that never happened, and full reloads or unbounded retries harm the user experience.",
+    "sources": [
+      "https://react.dev/reference/react/useOptimistic"
+    ],
+    "needsReview": false
+  },
+  {
+    "topic": "state-management",
+    "id": "mcq-state-split-dispatch-context-01",
+    "level": "senior",
+    "question": "With Context plus useReducer, why do many codebases put state and dispatch in two separate contexts?",
+    "options": [
+      "React does not allow a function and an object in the same context value",
+      "useReducer only works if dispatch is provided by its own context",
+      "Separate contexts make the state immutable",
+      "dispatch is stable, so components that only dispatch actions do not re-render when the state changes"
+    ],
+    "answer": 3,
+    "explanation": "React keeps the dispatch function identity stable, so a context that only holds dispatch never changes value. Components that only trigger actions subscribe to that context and skip re-renders caused by state updates; nothing forbids mixing values in one context.",
+    "sources": [
+      "https://react.dev/learn/scaling-up-with-reducer-and-context"
+    ],
+    "needsReview": false
+  }
+]
