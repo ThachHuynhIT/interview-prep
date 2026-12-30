@@ -58,15 +58,16 @@ export function Dashboard() {
       </Card>
 
       <nav aria-label="Ôn tập nhanh" className="grid grid-cols-3 gap-2">
-        <Link href="/flashcards/?mode=weak" className={`${btn.base} ${btn.secondary} px-2 text-center text-sm sm:text-[15px]`}>
-          Thẻ yếu ({view.weak})
-        </Link>
-        <Link href="/flashcards/?mode=starred" className={`${btn.base} ${btn.secondary} px-2 text-center text-sm sm:text-[15px]`}>
-          Đã đánh dấu ({data.starred.length})
-        </Link>
-        <Link href="/progress/" className={`${btn.base} ${btn.secondary} px-2 text-center text-sm sm:text-[15px]`}>
-          Tiến độ
-        </Link>
+        {[
+          { href: '/flashcards/?mode=weak', label: 'Thẻ yếu', sub: `${view.weak} thẻ` },
+          { href: '/flashcards/?mode=starred', label: 'Đánh dấu ⭐', sub: `${data.starred.length} câu` },
+          { href: '/progress/', label: 'Tiến độ', sub: 'xem chi tiết' },
+        ].map((l) => (
+          <Link key={l.href} href={l.href} className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-border bg-surface px-1 text-center hover:border-accent">
+            <span className="text-[15px] font-medium leading-tight">{l.label}</span>
+            <span className="text-xs text-muted">{l.sub}</span>
+          </Link>
+        ))}
       </nav>
 
       <dl className="grid grid-cols-3 gap-3">

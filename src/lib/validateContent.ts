@@ -71,19 +71,64 @@ export function validateFile(
     if (q.code !== undefined && (typeof q.code !== 'string' || !q.code.trim())) push('code must be a non-empty string when present', id)
     if (!isStringArray(q.tags) || q.tags.length === 0 || q.tags.some((t) => !ID_RE.test(t)))
       push('tags must be a non-empty array of kebab-case strings', id)
-    if (!isStringArray(q.sources)) push('sources must be an array of URLs', id)
-    else
-      for (const s of q.sources) {
-        let url: URL | null = null
-        try {
-          url = new URL(s)
-        } catch {
-          push(`source is not a valid URL: ${s}`, id)
-          continue
-        }
-        if (url.protocol !== 'https:') push(`source must use https: ${s}`, id)
-        if (!(SOURCE_HOSTS as readonly string[]).includes(url.hostname)) push(`source host not allowed: ${url.hostname}`, id)
-      }
+    checkSources(q.sources, (m) => push(m, id))
+    if (typeof q.needsReview !== 'boolean') push('needsReview must be true or false', id)
+  })
+  return issues
+}
+
+function checkSources(sources: unknown, push: (message: string) => void) {
+  if (!isStringArray(sources)) {
+    push('sources must be an array of URLs')
+    return
+  }
+  for (const s of sources) {
+    let url: URL
+    try {
+      url = new URL(s)
+    } catch {
+      push(`source is not a valid URL: ${s}`)
+      continue
+    }
+    if (url.protocol !== 'https:') push(`source must use https: ${s}`)
+    if (!(SOURCE_HOSTS as readonly string[]).includes(url.hostname)) push(`source host not allowed: ${url.hostname}`)
+  }
+}
+
+/** Validate one parsed `content/mcq/<topic>.json` file. */
+export function validateMcqFile(
+  file: string,
+  topic: string,
+  data: unknown,
+  validTopics: readonly string[],
+  validLevels: readonly string[],
+): ContentIssue[] {
+  const issues: ContentIssue[] = []
+  const push = (message: string, id?: string) => issues.push({ file, id, message })
+  if (!validTopics.includes(topic)) push(`unknown topic file "${topic}"`)
+  if (!Array.isArray(data)) {
+    push('file must contain a JSON array of questions')
+    return issues
+  }
+  data.forEach((raw, index) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      push(`item ${index} is not an object`)
+      return
+    }
+    const q = raw as Record<string, unknown>
+    const id = typeof q.id === 'string' ? q.id : `#${index}`
+    const allowed = new Set(['id', 'topic', 'level', 'question', 'code', 'options', 'answer', 'explanation', 'sources', 'needsReview'])
+    for (const key of Object.keys(q)) if (!allowed.has(key)) push(`unknown field "${key}"`, id)
+    if (typeof q.id !== 'string' || !ID_RE.test(q.id) || !q.id.startsWith('mcq-')) push('id must be kebab-case and start with "mcq-"', id)
+    if (q.topic !== topic) push(`topic must be "${topic}" (matches the file name)`, id)
+    if (typeof q.level !== 'string' || !validLevels.includes(q.level)) push(`level must be one of ${validLevels.join(', ')}`, id)
+    if (typeof q.question !== 'string' || q.question.trim().length < 10) push('question must be a non-empty string', id)
+    if (q.code !== undefined && (typeof q.code !== 'string' || !q.code.trim())) push('code must be a non-empty string when present', id)
+    if (!isStringArray(q.options) || q.options.length !== 4 || q.options.some((o) => !o.trim())) push('options must be exactly 4 non-empty strings', id)
+    else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== 4) push('options must all be different', id)
+    if (!Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) > 3) push('answer must be an integer 0–3', id)
+    if (typeof q.explanation !== 'string' || q.explanation.trim().length < 20) push('explanation must explain the answer (20+ characters)', id)
+    checkSources(q.sources, (m) => push(m, id))
     if (typeof q.needsReview !== 'boolean') push('needsReview must be true or false', id)
   })
   return issues

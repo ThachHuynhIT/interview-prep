@@ -294,12 +294,12 @@ export function Flashcards() {
         <div className="h-full bg-accent transition-[width]" style={{ width: `${(session.index / session.queue.length) * 100}%` }} />
       </div>
 
-      <Card className="min-h-64">
+      <Card className="min-h-64 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <QuestionMeta q={current} />
           <StarButton starred={data.starred.includes(current.id)} onToggle={() => setData((d) => toggleStar(d, current.id))} />
         </div>
-        <h2 className="mt-2 text-xl font-medium leading-snug sm:text-2xl">{current.question}</h2>
+        <h2 className="mt-2 text-xl font-medium leading-snug [overflow-wrap:anywhere] sm:text-2xl">{current.question}</h2>
         {flipped ? (
           <div ref={backRef} tabIndex={-1} className="mt-5 border-t border-border pt-4 outline-none" aria-label="Ý chính cần nói">
             <KeyPoints q={current} />

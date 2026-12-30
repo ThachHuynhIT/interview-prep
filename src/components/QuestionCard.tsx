@@ -5,7 +5,7 @@ import { CodeBlock, LevelBadge, ReviewBadge } from './ui'
 export function KeyPoints({ q }: { q: Question }) {
   return (
     <>
-      <ul className="list-disc space-y-1.5 pl-5 marker:text-accent">
+      <ul className="list-disc space-y-1.5 pl-5 [overflow-wrap:anywhere] marker:text-accent">
         {q.keyPoints.map((k, i) => (
           <li key={i}>{k}</li>
         ))}
@@ -78,7 +78,7 @@ export function QuestionCard({
         <QuestionMeta q={q} />
         {onStar && <StarButton starred={!!starred} onToggle={onStar} />}
       </div>
-      <h2 className="mt-2 text-[17px] font-medium leading-snug">{q.question}</h2>
+      <h2 className="mt-2 text-[17px] font-medium leading-snug [overflow-wrap:anywhere]">{q.question}</h2>
       <details className="group mt-3">
         <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-[15px] font-medium text-accent [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>

@@ -18,3 +18,23 @@ export interface Question {
   /** True when the content has not been checked carefully enough to trust. */
   needsReview: boolean
 }
+
+/** One multiple-choice question as stored in `content/mcq/<topic>.json`. */
+export interface Mcq {
+  /** Unique across all content, kebab-case, starts with "mcq-". */
+  id: string
+  topic: TopicId
+  level: Level
+  /** The question, in English. */
+  question: string
+  /** Optional short code snippet the question refers to. */
+  code?: string
+  /** Exactly four options. The app shuffles them when showing the question. */
+  options: string[]
+  /** Index (0–3) of the correct option in `options`. */
+  answer: number
+  /** Why the answer is right and the others are wrong. */
+  explanation: string
+  sources: string[]
+  needsReview: boolean
+}
