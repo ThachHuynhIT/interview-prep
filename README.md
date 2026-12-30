@@ -1,6 +1,7 @@
 # Interview Prep
 
-Web app ôn phỏng vấn Frontend Engineer (React/TypeScript): ngân hàng câu hỏi và flashcard lặp lại ngắt quãng (SM-2).
+Web app ôn phỏng vấn Frontend Engineer (React/TypeScript): 334 câu hỏi tự luận + 239 câu trắc nghiệm (18 chủ đề),
+flashcard lặp lại ngắt quãng (SM-2), trắc nghiệm có giải thích và trang tiến độ.
 Chạy tĩnh hoàn toàn, không backend, không gọi API AI. Dữ liệu học của bạn chỉ nằm trong `localStorage` của trình duyệt.
 
 **Bản online:** https://thachhuynhit.github.io/interview-prep/
@@ -30,8 +31,8 @@ npx serve out       # hoặc: python -m http.server -d out 5321
 | --- | --- |
 | `pnpm dev` | Dev server ở cổng 5320 |
 | `pnpm build` | Build tĩnh ra `out/` |
-| `pnpm test` | Chạy test Vitest (SM-2, hàng đợi ôn, sao lưu/khôi phục, lọc, content) |
-| `pnpm validate:content` | Kiểm tra toàn bộ `content/*.json` |
+| `pnpm test` | Chạy test Vitest (SM-2, hàng đợi ôn, sao lưu/khôi phục + migrate, lọc, tiến độ, trắc nghiệm, content) |
+| `pnpm validate:content` | Kiểm tra toàn bộ `content/*.json` và `content/mcq/*.json` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 
 ## Deploy GitHub Pages
@@ -74,7 +75,12 @@ Quy tắc (script `pnpm validate:content` và test sẽ báo lỗi nếu sai):
 ## Trắc nghiệm
 
 Câu trắc nghiệm nằm ở `content/mcq/<chủ-đề>.json`: `id` bắt đầu bằng `mcq-`, đúng 4 `options`, `answer` là vị trí đáp án đúng (0–3),
-`explanation` giải thích vì sao. App xáo trộn thứ tự đáp án mỗi lần hiện. Phím tắt `1`–`4` hoặc `A`–`D`, `Enter` sang câu tiếp.
+`explanation` giải thích vì sao; `code`, `sources`, `needsReview` giống câu tự luận. App xáo trộn thứ tự đáp án mỗi lần hiện.
+Phím tắt `1`–`4` hoặc `A`–`D`, `Enter` sang câu tiếp.
+
+- Chế độ: **Ngẫu nhiên**, **Chưa làm**, **Câu đang sai** (lần trả lời gần nhất sai). Lọc theo chủ đề, cấp độ; mỗi lượt 10 / 20 / 50 câu.
+- Hết lượt có nút **Làm lại N câu sai**. Kết quả lưu vào `mcq` (đúng/sai từng câu) và `mcqLog` (tính vào biểu đồ hoạt động).
+- Thêm file chủ đề mới: import trong `src/lib/mcq.ts`.
 
 ## Flashcard (SM-2)
 
@@ -87,21 +93,26 @@ Câu trắc nghiệm nằm ở `content/mcq/<chủ-đề>.json`: `id` bắt đ�
 
 ## Tiến độ
 
-Chuỗi ngày ôn liên tiếp và kỷ lục, biểu đồ lượt trả lời 30 ngày, chủ đề yếu nhất (tỉ lệ chấm Quên/Khó trong 60 ngày,
-cần ít nhất 5 lượt), lịch thẻ đến hạn 7 ngày tới, và mức thuộc theo từng chủ đề.
+Chuỗi ngày ôn liên tiếp và kỷ lục, biểu đồ lượt trả lời 30 ngày (flashcard + trắc nghiệm), chủ đề yếu nhất (tỉ lệ chấm Quên/Khó
+trong 60 ngày, cần ít nhất 5 lượt), lịch thẻ đến hạn 7 ngày tới, tỉ lệ đúng trắc nghiệm theo chủ đề, và mức thuộc theo từng chủ đề.
 
 ## Dữ liệu và sao lưu
 
-- Toàn bộ tiến độ lưu ở `localStorage` (khoá `interview-prep:data`) và có số phiên bản để nâng cấp cấu trúc mà không mất dữ liệu.
+- Toàn bộ tiến độ lưu ở `localStorage` (khoá `interview-prep:data`, giao diện sáng/tối ở `interview-prep:theme`) và có số phiên bản
+  (hiện là 3; `migrate` trong `src/lib/data.ts` nâng v1 → v2 → v3) để nâng cấp cấu trúc mà không mất dữ liệu.
 - **Cài đặt → Tải file sao lưu** tạo file JSON. **Chọn file để khôi phục** sẽ kiểm tra file trước, rồi mới hỏi xác nhận thay thế dữ liệu.
 - Repo không chứa dữ liệu cá nhân. Đừng commit file sao lưu.
 
 ## Cấu trúc
 
 ```
-content/            câu hỏi (JSON, sửa tay được)
+content/            câu hỏi tự luận (JSON, sửa tay được)
+content/mcq/        câu trắc nghiệm (JSON)
 scripts/            validate-content.mts
-src/app/            các trang: tổng quan, câu hỏi, flashcard, tiến độ, cài đặt
-src/components/     AppShell (điều hướng), QuestionCard, UI dùng chung
-src/lib/            sm2, queue, data (version + sao lưu), store (localStorage), filter, stats, progress, content
+docs/HANDOFF.md     trạng thái hiện tại + việc tiếp theo (đọc đầu tiên khi tiếp tục phát triển)
+src/app/            các trang: tổng quan, câu hỏi, flashcard, trắc nghiệm (quiz), tiến độ, cài đặt
+src/components/     AppShell (điều hướng), QuestionCard, icons, UI dùng chung
+src/lib/            sm2, queue, data (version + migrate + sao lưu), store (localStorage), filter, stats, progress,
+                    quiz (chọn câu + tỉ lệ đúng), content, mcq, validateContent
+.github/workflows/  deploy.yml (GitHub Pages)
 ```
