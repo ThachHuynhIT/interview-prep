@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { btn, Card, Loading } from '@/components/ui'
 import { QUESTIONS } from '@/lib/content'
 import { dayString } from '@/lib/dates'
+import { weakCardIds } from '@/lib/progress'
 import { buildQueue } from '@/lib/queue'
 import { topicStats } from '@/lib/stats'
 import { getLoadError, useAppData } from '@/lib/store'
@@ -21,6 +22,7 @@ export function Dashboard() {
       stats,
       learned: Object.values(stats).reduce((n, s) => n + s.learned, 0),
       reviewedToday: data.reviews.filter((r) => r.day === today).length,
+      weak: weakCardIds(data.cards, data.reviews, QUESTIONS.map((q) => q.id)).length,
     }
   }, [data, today])
 
@@ -54,6 +56,18 @@ export function Dashboard() {
           {todo ? 'Bắt đầu ôn' : 'Mở flashcard'}
         </Link>
       </Card>
+
+      <nav aria-label="Ôn tập nhanh" className="grid grid-cols-3 gap-2">
+        <Link href="/flashcards/?mode=weak" className={`${btn.base} ${btn.secondary} px-2 text-center text-sm sm:text-[15px]`}>
+          Thẻ yếu ({view.weak})
+        </Link>
+        <Link href="/flashcards/?mode=starred" className={`${btn.base} ${btn.secondary} px-2 text-center text-sm sm:text-[15px]`}>
+          Đã đánh dấu ({data.starred.length})
+        </Link>
+        <Link href="/progress/" className={`${btn.base} ${btn.secondary} px-2 text-center text-sm sm:text-[15px]`}>
+          Tiến độ
+        </Link>
+      </nav>
 
       <dl className="grid grid-cols-3 gap-3">
         {[

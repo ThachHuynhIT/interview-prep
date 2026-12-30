@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DATA_VERSION, emptyData, loadData, makeBackup, MAX_REVIEW_LOG, migrate, parseBackup, recordReview } from '../data'
+import { DATA_VERSION, emptyData, loadData, makeBackup, MAX_REVIEW_LOG, migrate, parseBackup, recordPractice, recordReview, toggleStar } from '../data'
 import { review } from '../sm2'
 
 const T = '2026-01-10'
@@ -69,5 +69,32 @@ describe('recordReview', () => {
     expect(before.cards).toEqual({})
     expect(after.reviews).toHaveLength(MAX_REVIEW_LOG)
     expect(after.reviews.at(-1)).toEqual({ id: 'new', day: T, grade: 'easy' })
+  })
+})
+
+describe('v2: starred and practice', () => {
+  it('migrates v1 data by adding an empty starred list', () => {
+    const v1 = { version: 1, cards: {}, reviews: [{ id: 'a', day: T, grade: 'good' }], settings: { newPerDay: 5 } }
+    expect(migrate(v1)).toEqual({ ok: true, value: { version: 2, cards: {}, reviews: v1.reviews, starred: [], settings: { newPerDay: 5 } } })
+  })
+  it('restores a v1 backup file', () => {
+    const text = JSON.stringify({ app: 'interview-prep', data: { version: 1, cards: {}, reviews: [], settings: { newPerDay: 10 } } })
+    expect(parseBackup(text)).toMatchObject({ ok: true, value: { version: 2, starred: [] } })
+  })
+  it('rejects an invalid starred list and de-duplicates a valid one', () => {
+    expect(migrate({ ...emptyData(), starred: [1] })).toMatchObject({ ok: false })
+    expect(migrate({ ...emptyData(), starred: ['a', 'a', 'b'] })).toMatchObject({ ok: true, value: { starred: ['a', 'b'] } })
+  })
+  it('toggleStar adds and removes', () => {
+    const a = toggleStar(emptyData(), 'q1')
+    expect(a.starred).toEqual(['q1'])
+    expect(toggleStar(a, 'q1').starred).toEqual([])
+  })
+  it('recordPractice logs the answer without changing cards', () => {
+    const before = sample()
+    const after = recordPractice(before, 'js-closure-01', 'again', '2026-01-11')
+    expect(after.cards).toBe(before.cards)
+    expect(after.reviews.at(-1)).toEqual({ id: 'js-closure-01', day: '2026-01-11', grade: 'again', practice: true })
+    expect(parseBackup(makeBackup(after))).toEqual({ ok: true, value: after })
   })
 })

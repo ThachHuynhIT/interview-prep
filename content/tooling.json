@@ -1,0 +1,300 @@
+[
+  {
+    "id": "tool-vite-vs-webpack-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "What does a bundler do, and how does Vite's approach differ from webpack's?",
+    "keyPoints": [
+      "A bundler starts from entry points, resolves the module graph, transforms files (TypeScript, JSX, CSS, assets), splits the output into chunks, minifies it and adds content hashes to file names for caching",
+      "webpack bundles the app in both development and production through a configurable pipeline of loaders and plugins; it is very flexible and has a mature ecosystem, at the cost of configuration and slower dev rebuilds on large apps",
+      "Vite's dev server serves your source as native ES modules and transforms files on demand when the browser requests them, so startup does not wait for a full bundle and HMR stays fast",
+      "Vite pre-bundles dependencies in dev and still produces an optimized bundle for production (historically with Rollup; check which bundler your Vite version uses)",
+      "Because dev and production pipelines differ, test the production build (vite preview, E2E against the build) before shipping",
+      "Choice: Vite for most new SPAs and libraries; webpack when you depend on its plugin ecosystem or features like Module Federation; frameworks such as Next.js ship their own bundling setup"
+    ],
+    "tags": [
+      "bundlers",
+      "vite",
+      "webpack",
+      "build-tools"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Client-side_tools/Overview",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-library-tree-shaking-01",
+    "topic": "tooling",
+    "level": "senior",
+    "question": "You publish an internal component library and consumers say unused components still end up in their bundles. What should the package ship so bundlers can tree-shake it?",
+    "keyPoints": [
+      "Ship an ES module build (import/export), exposed through the package.json exports field; a CommonJS-only build is very hard for bundlers to shake",
+      "Declare \"sideEffects\": false in package.json, or list the files that do have side effects (such as CSS imports), so the bundler may drop modules whose exports are unused",
+      "Avoid top-level side effects in modules: registering globals, patching prototypes or running setup code on import keeps the module alive",
+      "Preserve the module structure (one file per component) instead of shipping a single pre-bundled file, and be careful with barrel files that import everything",
+      "Mark side-effect-free calls whose result may be unused (for example wrapped components) with /*#__PURE__*/ so minifiers can remove them",
+      "Verify with a small consumer app and a bundle analyzer rather than assuming it works"
+    ],
+    "code": "{\n  \"name\": \"@acme/ui\",\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" }\n  },\n  \"sideEffects\": [\"**/*.css\"]\n}",
+    "tags": [
+      "tree-shaking",
+      "esm",
+      "side-effects",
+      "library-publishing"
+    ],
+    "sources": [
+      "https://web.dev/articles/reduce-javascript-payloads-with-tree-shaking",
+      "https://developer.mozilla.org/en-US/docs/Glossary/Tree_shaking"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-transpilers-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "What do Babel, SWC and esbuild do, and how is transpiling different from type checking in a TypeScript project?",
+    "keyPoints": [
+      "Transpilers turn modern JavaScript, TypeScript and JSX into JavaScript your target browsers or Node version understand (syntax lowering); missing runtime APIs need polyfills, which is a separate concern",
+      "Babel is JavaScript-based with a huge plugin ecosystem; SWC (Rust) and esbuild (Go) are native tools that are much faster; the Next.js compiler is built on SWC and replaces Babel for individual files",
+      "These tools strip TypeScript types file by file without type checking, so a type error does not stop the build",
+      "Run tsc --noEmit (in the editor, a pre-commit hook or CI) to catch type errors",
+      "Enable isolatedModules so TypeScript flags code that a per-file transpiler cannot handle correctly, such as re-exporting a type without export type",
+      "The output target is set per tool (for example a browserslist or target option), and it decides which syntax is downleveled"
+    ],
+    "tags": [
+      "transpiling",
+      "babel",
+      "swc",
+      "esbuild",
+      "typescript"
+    ],
+    "sources": [
+      "https://www.typescriptlang.org/tsconfig/#isolatedModules",
+      "https://nextjs.org/docs/architecture/nextjs-compiler"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-source-maps-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "What are source maps, and how should you handle them in production?",
+    "keyPoints": [
+      "A source map maps positions in minified or transpiled output back to the original source files and lines",
+      "The browser finds it through a //# sourceMappingURL= comment at the end of the file or a SourceMap HTTP header, and DevTools only loads it when open",
+      "With source maps, DevTools shows original files, readable stack traces and lets you set breakpoints in your TypeScript or JSX",
+      "Publicly served source maps expose your original source code; that is often acceptable, but never put secrets in frontend code either way",
+      "A common production setup generates 'hidden' source maps (no sourceMappingURL comment) and uploads them to the error-monitoring service so stack traces are de-minified privately",
+      "Generating detailed source maps slows builds, so pick the source map type per environment"
+    ],
+    "tags": [
+      "source-maps",
+      "debugging",
+      "devtools",
+      "production"
+    ],
+    "sources": [
+      "https://developer.chrome.com/docs/devtools/javascript/source-maps",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/SourceMap"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-env-vars-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "How do environment variables and build modes work in a frontend build, and what are the pitfalls?",
+    "keyPoints": [
+      "Browser code has no real process environment: the bundler replaces env references with literal values at build time, so anything exposed to the client is public",
+      "Only explicitly prefixed variables are exposed to the client: NEXT_PUBLIC_ in Next.js (via process.env) and VITE_ in Vite (via import.meta.env); unprefixed Next.js variables stay on the server",
+      "Inlined values are frozen at build time, so one build cannot be promoted across staging and production with different public values; use runtime configuration (for example a server-provided config) if you need that",
+      "Next.js loads .env files in an order (process.env, then .env.$(NODE_ENV).local, .env.local, .env.$(NODE_ENV), .env); .env*.local files are for local overrides and secrets and should be git-ignored",
+      "Build modes (development, production, test) switch optimizations, and checks like process.env.NODE_ENV !== 'production' let dev-only code be removed from production bundles",
+      "In Next.js, dynamic lookups such as process.env[name] are not inlined, so reference each variable by its full name"
+    ],
+    "tags": [
+      "environment-variables",
+      "build-modes",
+      "nextjs",
+      "configuration"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/guides/environment-variables"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-lint-format-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "What is the difference between ESLint and Prettier, and how do you set them up so they help rather than slow the team down?",
+    "keyPoints": [
+      "ESLint is a static analyzer that finds likely bugs and risky patterns, such as unused variables or broken hook rules via eslint-plugin-react-hooks (rules-of-hooks, exhaustive-deps)",
+      "Prettier is an opinionated code formatter: it only handles layout (quotes, wrapping, indentation) so formatting stops being a review topic",
+      "Avoid overlap by turning off ESLint formatting rules that conflict with Prettier (for example with eslint-config-prettier)",
+      "Run both on save in the editor, on staged files in a pre-commit hook, and as a check in CI so nothing unformatted or failing lint is merged",
+      "Recent ESLint versions use the flat config file (eslint.config.js); typescript-eslint adds TypeScript-aware rules",
+      "Agree on the rule set once, prefer autofixable rules, and avoid disabling rules inline without a comment explaining why"
+    ],
+    "tags": [
+      "eslint",
+      "prettier",
+      "linting",
+      "formatting",
+      "code-quality"
+    ],
+    "sources": [
+      "https://react.dev/reference/eslint-plugin-react-hooks",
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Client-side_tools/Introducing_complete_toolchain"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-lockfiles-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "What is a lockfile, why should it be committed, and what should CI do with it?",
+    "keyPoints": [
+      "package.json lists version ranges; the lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock) records the exact resolved version and integrity hash of every package, including transitive ones",
+      "Committing it makes installs reproducible across machines and CI, so 'works on my machine' bugs from silently updated dependencies disappear",
+      "CI should install with a frozen lockfile and fail if it is out of date: npm ci, pnpm install --frozen-lockfile, or yarn install --immutable",
+      "Use one package manager per repo; mixing them produces several lockfiles that disagree (the packageManager field in package.json documents the choice)",
+      "pnpm uses a content-addressable store with links and a strict node_modules layout, which saves disk space and prevents importing packages you did not declare",
+      "Review lockfile changes in dependency-update PRs; they show exactly what changed in the dependency tree"
+    ],
+    "tags": [
+      "lockfiles",
+      "package-managers",
+      "npm",
+      "pnpm",
+      "reproducible-builds"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Client-side_tools/Package_management"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-semver-01",
+    "topic": "tooling",
+    "level": "junior",
+    "question": "Explain semantic versioning and what the ^ and ~ ranges in package.json allow.",
+    "keyPoints": [
+      "A version is MAJOR.MINOR.PATCH: major for breaking changes, minor for backward-compatible features, patch for backward-compatible fixes",
+      "^1.4.2 allows any version from 1.4.2 up to, but not including, 2.0.0 (new minor and patch releases)",
+      "~1.4.2 allows patch updates only: from 1.4.2 up to, but not including, 1.5.0",
+      "Below 1.0.0 the rules tighten: ^0.4.2 allows only 0.4.x, because 0.x releases may break in minor versions",
+      "Pre-release versions such as 1.5.0-beta.1 sort before the final 1.5.0 and are not matched by ordinary ranges like ^1.4.2; npm only matches a pre-release if the range itself names a pre-release on the same major.minor.patch",
+      "Semver is a promise, not a guarantee: the lockfile, tests and reading changelogs (often via Renovate or Dependabot PRs) are what keep upgrades safe"
+    ],
+    "tags": [
+      "semver",
+      "versioning",
+      "dependencies",
+      "npm"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Client-side_tools/Package_management"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-monorepo-01",
+    "topic": "tooling",
+    "level": "senior",
+    "question": "When would you put several frontend apps and shared packages into a monorepo, and what tooling problems do you need to solve?",
+    "keyPoints": [
+      "Benefits: share UI and utility packages without publishing them, make atomic changes across app and library in one PR, and keep one set of tooling and dependency versions",
+      "Workspaces (pnpm, npm or Yarn) link local packages together; pnpm's workspace: protocol makes the dependency on a local package explicit",
+      "Task runners with caching and affected-only execution (for example Turborepo or Nx) keep builds and tests fast as the repo grows",
+      "Decide how internal packages are consumed: prebuilt, or as source compiled by the app; Next.js with Turbopack transpiles workspace packages automatically, and transpilePackages covers other cases",
+      "Test runners support it too: Vitest projects run several package configurations in one process",
+      "Costs: CI time and complexity, enforcing package boundaries and avoiding cycles, code ownership (for example CODEOWNERS), and larger clones"
+    ],
+    "tags": [
+      "monorepo",
+      "workspaces",
+      "pnpm",
+      "build-caching"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/config/next-config-js/transpilePackages",
+      "https://vitest.dev/guide/projects"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-ci-pipeline-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "What would you put in a CI pipeline for a React and TypeScript app?",
+    "keyPoints": [
+      "Run on every pull request: install with a frozen lockfile and cache the package store to keep it fast",
+      "Static checks, ideally in parallel: lint, format check, and type check with tsc --noEmit",
+      "Unit and component tests (for example Vitest with Testing Library), then E2E tests (for example Playwright) against a production build or preview deployment",
+      "For E2E in CI, install browsers in the pipeline, use retries sparingly, and keep traces, screenshots or reports as artifacts so failures can be debugged",
+      "Build the app and enforce budgets such as bundle size, optionally with Lighthouse checks; deploy previews per PR and deploy main only after checks pass",
+      "Keep secrets scoped to the jobs that need them, and keep the pipeline fast with caching, sharding and running only affected projects"
+    ],
+    "tags": [
+      "ci",
+      "continuous-integration",
+      "testing",
+      "automation"
+    ],
+    "sources": [
+      "https://playwright.dev/docs/ci"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-git-workflow-01",
+    "topic": "tooling",
+    "level": "mid",
+    "question": "Rebase or merge: how do you choose, and what are conventional commits used for?",
+    "keyPoints": [
+      "A merge commit joins two branches and preserves history exactly as it happened; rebase replays your commits on top of the new base to give a linear history",
+      "Rebasing rewrites commit hashes, so never rebase commits others have based work on; if you must force-push your own branch, use --force-with-lease",
+      "Many teams rebase feature branches locally to stay current and squash-merge PRs so main gets one clean commit per change",
+      "Interactive rebase is useful to tidy commits (fixups, clear messages) before asking for review",
+      "Conventional commits use type(scope): description, for example feat(cart): add coupon field or fix: handle empty list",
+      "feat maps to a minor version, fix to a patch, and a ! after the type or a BREAKING CHANGE footer to a major version, so tools can generate changelogs and version bumps"
+    ],
+    "tags": [
+      "git",
+      "rebase",
+      "merge",
+      "conventional-commits"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Version_control"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "tool-code-review-01",
+    "topic": "tooling",
+    "level": "senior",
+    "question": "What do you look for when reviewing a frontend pull request, and how do you give feedback that helps the team?",
+    "keyPoints": [
+      "Correctness first: does it meet the requirement, handle loading, error and empty states, edge cases and race conditions, and is it covered by meaningful tests",
+      "Frontend specifics: accessibility (semantic HTML, keyboard support, labels), performance (unnecessary re-renders, bundle size, images), and security (dangerouslySetInnerHTML, unvalidated URLs, secrets in client code)",
+      "Readability and consistency with existing patterns; leave formatting and style to linters so reviews focus on logic and design",
+      "Keep PRs small and ask authors for context: what and why, screenshots or recordings for UI changes, and how it was tested",
+      "Write specific, kind comments that explain the reason, ask questions instead of issuing orders, and label severity (blocking vs nit)",
+      "Review promptly, approve when it is good enough rather than perfect, and use recurring issues to improve guidelines or automation"
+    ],
+    "tags": [
+      "code-review",
+      "pull-requests",
+      "collaboration",
+      "code-quality"
+    ],
+    "sources": [
+      "https://owasp.org/www-project-code-review-guide/"
+    ],
+    "needsReview": false
+  }
+]

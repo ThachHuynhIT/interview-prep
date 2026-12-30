@@ -1,0 +1,244 @@
+[
+  {
+    "id": "html-semantic-elements-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "When do you use <article>, <section>, <aside>, <nav> and <main>? Does the HTML document outline algorithm affect how headings are interpreted?",
+    "keyPoints": [
+      "<article> is a self-contained piece that makes sense on its own (blog post, product card, comment); <section> is a thematic group of content that should normally have a heading",
+      "<nav> wraps major navigation blocks, <aside> holds content tangential to the main content, and <main> holds the page's primary content, with only one visible <main> per page",
+      "<header> and <footer> apply to their nearest sectioning ancestor or to the whole page",
+      "Use <div> when no element carries the right meaning; do not use <section> just as a styling wrapper",
+      "The old outline algorithm, where nested sections changed heading levels, was never implemented by browsers or screen readers and was removed from the HTML standard; use h1-h6 levels that reflect the real structure"
+    ],
+    "tags": ["semantic-html", "headings", "landmarks"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/section",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/Heading_Elements"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-form-validation-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "How does built-in HTML form validation work, and how do you customize it from JavaScript?",
+    "keyPoints": [
+      "Input types (email, url, number, date, tel) and attributes (required, pattern, min, max, minlength, maxlength, step) declare constraints the browser checks on submit",
+      "Elements expose a validity object (valueMissing, typeMismatch, patternMismatch, tooShort and so on) plus checkValidity() and reportValidity()",
+      "setCustomValidity(\"message\") marks a field invalid with your own message; set it back to an empty string to clear the error",
+      "Style with :invalid / :valid, or :user-invalid, which only matches after the user has interacted with the field so errors do not show on page load",
+      "novalidate on the form turns off the browser UI so you can render your own accessible error messages while still using the constraint API",
+      "Client-side validation is for user experience only; the server must validate again because requests can be crafted directly"
+    ],
+    "code": "const email = form.elements.email;\nemail.addEventListener('input', () => {\n  email.setCustomValidity(\n    email.validity.typeMismatch ? 'Enter an email like name@example.com' : ''\n  );\n});",
+    "tags": ["forms", "validation", "constraint-validation"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation",
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-label-fieldset-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "How do <label>, <fieldset> and <legend> work in HTML, and what behavior do you get from them for free?",
+    "keyPoints": [
+      "A label is associated explicitly with for=\"id\" or implicitly by wrapping the control; using for/id is the most compatible option",
+      "Clicking the label focuses or activates its control, which gives checkboxes and radio buttons a much larger click target",
+      "Do not put other interactive elements such as links or buttons inside a label, because that makes the control harder to activate",
+      "<fieldset> groups related controls and <legend> (its first child) names the group, e.g. the question for a set of radio buttons that share the same name",
+      "Setting disabled on a <fieldset> disables all form controls inside it (except those inside its legend)"
+    ],
+    "code": "<fieldset>\n  <legend>Delivery method</legend>\n  <label><input type=\"radio\" name=\"delivery\" value=\"post\"> Post</label>\n  <label><input type=\"radio\" name=\"delivery\" value=\"pickup\"> Pick up</label>\n</fieldset>\n\n<label for=\"email\">Email</label>\n<input id=\"email\" type=\"email\" autocomplete=\"email\">",
+    "tags": ["forms", "label", "fieldset"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/label",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/fieldset"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-button-vs-link-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "When should you use a <button> and when an <a> element? What is a common bug with buttons inside forms?",
+    "keyPoints": [
+      "Links (<a href>) navigate to a URL; buttons perform an action on the current page such as submitting, opening a menu or toggling state",
+      "Links come with browser features: open in a new tab, copy link address, history and middle-click; an <a> without href is not focusable and is not exposed as a link",
+      "Buttons activate with Enter and Space, links with Enter, and screen readers announce them differently, so the element sets user expectations",
+      "A <button> inside a <form> defaults to type=\"submit\", so a button meant for a different action submits the form unless you set type=\"button\"",
+      "Do not fake either with a clickable <div> or <span>; style the correct element to look however the design needs"
+    ],
+    "code": "<form>\n  <button type=\"button\" onclick=\"togglePassword()\">Show password</button>\n  <button type=\"submit\">Sign in</button>\n</form>\n<a href=\"/forgot-password\">Forgot password?</a>",
+    "tags": ["button", "links", "forms", "semantics"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-meta-viewport-charset-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "What do <meta charset> and <meta name=\"viewport\"> do, and what values do you use?",
+    "keyPoints": [
+      "<meta charset=\"utf-8\"> declares the character encoding; it must be entirely within the first 1024 bytes of the document, so put it first in <head>",
+      "A wrong or missing encoding can make characters render as garbage, which matters for any non-ASCII text",
+      "Without a viewport meta tag, mobile browsers render the page at a wide virtual width and zoom out, so media queries do not match the phone's width",
+      "Use <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "Do not set user-scalable=no or a low maximum-scale: blocking zoom stops people with low vision from enlarging content and conflicts with WCAG"
+    ],
+    "code": "<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Orders | Example Shop</title>\n</head>",
+    "tags": ["meta", "viewport", "charset", "mobile"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-script-loading-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "Explain how <script>, <script defer>, <script async> and <script type=\"module\"> differ in when they download and execute.",
+    "keyPoints": [
+      "A classic script without attributes blocks the HTML parser: parsing stops while it downloads and runs",
+      "defer downloads in parallel with parsing and runs after the document is parsed, in document order, before DOMContentLoaded; it only applies to external scripts",
+      "async downloads in parallel and runs as soon as it arrives, possibly in the middle of parsing and in any order, so it fits independent scripts such as analytics",
+      "Module scripts are deferred by default; adding async to a module runs it (and its imports) as soon as they are ready",
+      "If both async and defer are set, the script behaves as async",
+      "nomodule marks a fallback script that only browsers without module support run"
+    ],
+    "code": "<script src=\"/app.js\" defer></script>\n<script src=\"https://analytics.example.com/a.js\" async></script>\n<script type=\"module\" src=\"/main.js\"></script>",
+    "tags": ["script", "defer", "async", "es-modules"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script",
+      "https://html.spec.whatwg.org/multipage/scripting.html#the-script-element"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-responsive-images-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "How do srcset, sizes and <picture> work, and how does the browser choose which image to download?",
+    "keyPoints": [
+      "srcset with width descriptors (photo-480.jpg 480w, photo-960.jpg 960w) lists candidates; sizes tells the browser how wide the image will be displayed at each viewport width",
+      "The browser combines the sizes value with the device pixel ratio to pick a candidate, so it can choose before layout and CSS are known",
+      "Density descriptors (1x, 2x) suit fixed-size images such as logos",
+      "<picture> with <source media> is for art direction (a different crop per layout) and <source type> for format fallback such as AVIF then WebP then JPEG; the inner <img> is required and carries alt",
+      "Add width and height to avoid layout shift and loading=\"lazy\" for below-the-fold images, but not for the LCP image"
+    ],
+    "code": "<picture>\n  <source type=\"image/avif\" srcset=\"hero-800.avif 800w, hero-1600.avif 1600w\" sizes=\"(min-width: 60rem) 50vw, 100vw\">\n  <img src=\"hero-800.jpg\"\n       srcset=\"hero-800.jpg 800w, hero-1600.jpg 1600w\"\n       sizes=\"(min-width: 60rem) 50vw, 100vw\"\n       width=\"1600\" height=\"900\" alt=\"Team working at a whiteboard\">\n</picture>",
+    "tags": ["images", "srcset", "picture", "responsive"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-dialog-element-01",
+    "topic": "html",
+    "level": "mid",
+    "question": "What does the native <dialog> element give you? Compare show(), showModal() and closing it with a form.",
+    "keyPoints": [
+      "showModal() opens it in the top layer above all other content, makes the rest of the page inert, shows a ::backdrop and closes on Escape",
+      "show() opens a non-modal dialog: the rest of the page stays interactive and there is no backdrop",
+      "A <form method=\"dialog\"> inside the dialog closes it on submit without sending a request, and returnValue is set to the value of the button that was used",
+      "close(value) closes it from script; listen to the close event, and to the cancel event that fires when the user presses Escape",
+      "Give the dialog an accessible name (aria-labelledby pointing at its heading) and return focus to the opener after it closes"
+    ],
+    "code": "<dialog id=\"confirm-dialog\" aria-labelledby=\"confirm-title\">\n  <form method=\"dialog\">\n    <h2 id=\"confirm-title\">Delete this file?</h2>\n    <button value=\"cancel\">Cancel</button>\n    <button value=\"delete\">Delete</button>\n  </form>\n</dialog>\n<script>\n  const dialog = document.getElementById('confirm-dialog');\n  dialog.showModal();\n  dialog.addEventListener('close', () => console.log(dialog.returnValue));\n</script>",
+    "tags": ["dialog", "modal", "top-layer"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-data-attributes-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "What are data-* attributes, how do you read them in JavaScript and CSS, and when should you not use them?",
+    "keyPoints": [
+      "data-* attributes store custom, page-specific data on an element, e.g. data-user-id=\"42\", without inventing non-standard attributes",
+      "In JavaScript, element.dataset exposes them with dash-case converted to camelCase: data-user-id becomes dataset.userId",
+      "Values are always strings, so convert numbers and booleans yourself",
+      "CSS can select on them ([data-state=\"open\"]) and show them with content: attr(data-label), which is handy for state-driven styling",
+      "Do not use them for data that has a proper attribute or ARIA state, and never put secrets in them because anyone can read the HTML"
+    ],
+    "code": "<li data-user-id=\"42\" data-state=\"active\">Ada</li>\n<script>\n  const li = document.querySelector('li');\n  const id = Number(li.dataset.userId); // \"42\" -> 42\n  li.dataset.state = 'inactive';\n</script>",
+    "tags": ["data-attributes", "dataset", "dom"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/How_to/Use_data_attributes",
+      "https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/dataset"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-iframe-sandbox-01",
+    "topic": "html",
+    "level": "senior",
+    "question": "You need to embed third-party or user-generated content in an <iframe>. How do you lock it down?",
+    "keyPoints": [
+      "An empty sandbox attribute applies all restrictions (no scripts, no forms, no popups, unique opaque origin); add only the tokens you need, such as allow-scripts or allow-forms",
+      "Never combine allow-scripts and allow-same-origin for same-origin content: the embedded page could then remove its own sandbox attribute",
+      "The allow attribute sets a Permissions Policy for the frame (camera, geolocation, fullscreen), and referrerpolicy limits what referrer the frame receives",
+      "Communicate with postMessage and always check event.origin (and the message shape) on the receiving side",
+      "To stop your own pages from being framed (clickjacking), send the CSP frame-ancestors directive or X-Frame-Options from the server",
+      "Use loading=\"lazy\" for offscreen embeds and give each iframe a title so screen readers can identify it"
+    ],
+    "code": "<iframe\n  src=\"https://widgets.example.com/embed\"\n  title=\"Shipping calculator\"\n  sandbox=\"allow-scripts allow-forms\"\n  allow=\"fullscreen\"\n  referrerpolicy=\"no-referrer\"\n  loading=\"lazy\"></iframe>",
+    "tags": ["iframe", "sandbox", "security", "postmessage"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-head-seo-01",
+    "topic": "html",
+    "level": "junior",
+    "question": "What belongs in the <head> of a page for SEO and link sharing?",
+    "keyPoints": [
+      "A unique, descriptive <title> per page; it is shown in browser tabs and search results",
+      "<meta name=\"description\"> with a short summary that search engines may use as the result snippet",
+      "<link rel=\"canonical\"> pointing to the preferred URL when the same content is reachable at several URLs",
+      "Open Graph tags (og:title, og:description, og:image) control how links look when shared on social platforms and chat apps",
+      "Set the lang attribute on <html>, and use <meta name=\"robots\" content=\"noindex\"> for pages that should not be indexed",
+      "Content still matters most: real headings, links and server-rendered HTML that crawlers can read"
+    ],
+    "code": "<html lang=\"en\">\n<head>\n  <title>Running shoes | Example Shop</title>\n  <meta name=\"description\" content=\"Lightweight running shoes for road and trail.\">\n  <link rel=\"canonical\" href=\"https://shop.example.com/running-shoes\">\n  <meta property=\"og:title\" content=\"Running shoes\">\n  <meta property=\"og:image\" content=\"https://shop.example.com/og/shoes.jpg\">\n</head>",
+    "tags": ["seo", "head", "meta", "open-graph"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content/Webpage_metadata",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "html-parsing-dcl-load-01",
+    "topic": "html",
+    "level": "senior",
+    "question": "How does the browser parse HTML, and what is the difference between DOMContentLoaded and load?",
+    "keyPoints": [
+      "The parser turns bytes into tokens and builds the DOM incrementally while the HTML streams in; it is error tolerant and repairs invalid markup instead of failing",
+      "A classic script without defer or async pauses the parser, and it also waits for stylesheets that were already parsed to load",
+      "DOMContentLoaded fires when the HTML is fully parsed and all deferred and module scripts have run; it does not wait for images, subframes or async scripts",
+      "load fires on window after everything has loaded, including images, stylesheets and iframes",
+      "document.readyState moves from loading to interactive (around DOMContentLoaded) to complete (around load); check it in scripts that may run after the event already fired",
+      "Run DOM setup code on DOMContentLoaded or with defer; reserve load for work that truly needs every resource"
+    ],
+    "code": "function init() { /* query and wire up the DOM */ }\n\nif (document.readyState === 'loading') {\n  document.addEventListener('DOMContentLoaded', init);\n} else {\n  init(); // the event already fired\n}",
+    "tags": ["parsing", "domcontentloaded", "load-event", "rendering"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/DOMContentLoaded_event",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/readyState"
+    ],
+    "needsReview": false
+  }
+]

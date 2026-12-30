@@ -1,0 +1,286 @@
+[
+  {
+    "id": "state-kinds-of-state-01",
+    "topic": "state-management",
+    "level": "junior",
+    "question": "What is the difference between local state, shared (global) client state and server state in a React app? Give an example of each.",
+    "keyPoints": [
+      "Local state belongs to one component and nothing else needs it, such as an input's draft value or whether a dropdown is open. useState or useReducer is enough",
+      "Shared client state is created in the browser and needed by many distant components, such as the theme, UI preferences or a cart before checkout",
+      "Server state is a cached copy of data the backend owns, such as products or a user profile. It can go stale, other people can change it, and it needs loading, error, refetch and invalidation handling",
+      "Other kinds to recognise: URL state (filters, page, tab), form state, and derived values that can be calculated from the rest",
+      "Copying server responses into a global client store leads to stale data and manual syncing. A data-fetching cache is a better fit for server state"
+    ],
+    "tags": [
+      "state-types",
+      "server-state",
+      "client-state"
+    ],
+    "sources": [
+      "https://react.dev/learn/managing-state",
+      "https://react.dev/learn/sharing-state-between-components"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-lifting-state-up-01",
+    "topic": "state-management",
+    "level": "junior",
+    "question": "What does 'lifting state up' mean in React, and when does it stop being a good solution?",
+    "keyPoints": [
+      "When two components need the same data, move the state to their closest common parent and pass the value and an update function down as props",
+      "This gives a single source of truth: one component owns the state, and the children are controlled through props (value plus onChange)",
+      "Lift only as high as needed. State that sits too high re-renders more of the tree and makes components harder to reuse",
+      "It stops scaling when the value has to pass through many layers that do not use it (prop drilling). Then consider composition with children, Context or a store",
+      "The opposite move, colocation, pushes state back down to where it is used once it no longer needs to be shared"
+    ],
+    "code": "function Accordion() {\n  const [openId, setOpenId] = useState<string | null>(null);\n  return (\n    <>\n      <Panel title=\"About\" isOpen={openId === 'about'} onOpen={() => setOpenId('about')} />\n      <Panel title=\"FAQ\" isOpen={openId === 'faq'} onOpen={() => setOpenId('faq')} />\n    </>\n  );\n}",
+    "tags": [
+      "lifting-state",
+      "props",
+      "single-source-of-truth"
+    ],
+    "sources": [
+      "https://react.dev/learn/sharing-state-between-components"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-context-reducer-01",
+    "topic": "state-management",
+    "level": "mid",
+    "question": "How do you combine Context and useReducer to manage shared state, and what are the limits of this approach?",
+    "keyPoints": [
+      "Keep the state and its update logic in a reducer inside a provider component, and expose state and dispatch through Context so any descendant can read or dispatch without prop drilling",
+      "Put state and dispatch in separate contexts. dispatch never changes, so components that only dispatch do not re-render when the state changes",
+      "Wrap access in custom hooks such as useTasks and useTasksDispatch, which can throw a clear error when used outside the provider",
+      "Limit: Context has no selectors, so every component reading the state context re-renders on any change. Split contexts by domain, or move to an external store when updates are frequent",
+      "It suits moderate shared UI state such as a multi-step wizard. It is not a cache for server data"
+    ],
+    "code": "const TasksContext = createContext<Task[] | null>(null);\nconst TasksDispatchContext = createContext<Dispatch<TaskAction> | null>(null);\n\nexport function TasksProvider({ children }: { children: ReactNode }) {\n  const [tasks, dispatch] = useReducer(tasksReducer, []);\n  return (\n    <TasksContext value={tasks}>\n      <TasksDispatchContext value={dispatch}>{children}</TasksDispatchContext>\n    </TasksContext>\n  );\n}",
+    "tags": [
+      "context",
+      "use-reducer",
+      "shared-state"
+    ],
+    "sources": [
+      "https://react.dev/learn/scaling-up-with-reducer-and-context"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-redux-toolkit-01",
+    "topic": "state-management",
+    "level": "mid",
+    "question": "What are the core concepts of Redux Toolkit, and how does it improve on hand-written Redux?",
+    "keyPoints": [
+      "Redux keeps app state in one store. Components dispatch plain action objects, pure reducers compute the next state, and with React-Redux you read data with useSelector and send actions with useDispatch",
+      "configureStore sets up the store with good defaults: Redux DevTools support, thunk middleware, and development checks for accidental mutations and non-serializable values",
+      "createSlice generates action creators and action types from your reducer functions, and uses Immer so you can write 'mutating' code that produces immutable updates",
+      "createAsyncThunk models the pending, fulfilled and rejected states of async requests. RTK Query adds data fetching and caching, so server data does not need hand-written reducers",
+      "Strengths: predictable updates, time-travel debugging, middleware and clear conventions for big teams. The cost is more concepts and setup than lighter stores or Context"
+    ],
+    "code": "const counterSlice = createSlice({\n  name: 'counter',\n  initialState: { value: 0 },\n  reducers: {\n    incremented: (state) => { state.value += 1 }, // Immer turns this into an immutable update\n    addedBy: (state, action: PayloadAction<number>) => { state.value += action.payload },\n  },\n});\n\nexport const { incremented, addedBy } = counterSlice.actions;\nexport const store = configureStore({ reducer: { counter: counterSlice.reducer } });",
+    "tags": [
+      "redux-toolkit",
+      "redux",
+      "immer",
+      "global-state"
+    ],
+    "sources": [
+      "https://react.dev/learn/extracting-state-logic-into-a-reducer"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-store-libraries-01",
+    "topic": "state-management",
+    "level": "senior",
+    "question": "How do Zustand-style and Jotai-style stores differ from Redux Toolkit and plain Context, and how would you choose between them?",
+    "keyPoints": [
+      "Zustand-style: a small store created outside React and used as a hook. Components subscribe with selectors such as useStore((s) => s.count) and re-render only when the selected value changes. No provider is needed",
+      "Jotai-style (atomic): state is split into small atoms, and derived atoms compute from other atoms. Components subscribe only to the atoms they use, a bit like useState that can be shared",
+      "Redux Toolkit: one central store with actions, reducers and middleware. More structure, strong devtools and conventions that help large teams",
+      "Context is a way to pass values down, not a store: every consumer re-renders when the value changes, so it suits values that change rarely. React's useSyncExternalStore is the built-in primitive for subscribing to outside stores without tearing",
+      "Choose based on the shape of the state, how often it changes, the need for devtools or middleware, team familiarity and bundle size. Server data still belongs in a query cache"
+    ],
+    "code": "const useCartStore = create<CartState>()((set) => ({\n  items: [],\n  addItem: (item) => set((s) => ({ items: [...s.items, item] })),\n}));\n\nfunction CartCount() {\n  // Re-renders only when the number of items changes\n  const count = useCartStore((s) => s.items.length);\n  return <span>{count}</span>;\n}",
+    "tags": [
+      "zustand",
+      "jotai",
+      "redux-toolkit",
+      "context",
+      "architecture"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useSyncExternalStore",
+      "https://react.dev/learn/passing-data-deeply-with-context"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-server-cache-01",
+    "topic": "state-management",
+    "level": "mid",
+    "question": "How does a server-state library like TanStack Query manage caching, stale time and invalidation?",
+    "keyPoints": [
+      "Data is cached by a query key such as ['todos', status]. Components that use the same key share one cache entry, and duplicate requests are deduplicated",
+      "staleTime sets how long data counts as fresh. The default is 0, so data is stale right away: it is still shown from the cache, then refetched in the background on triggers such as a new mount, window refocus or reconnect (stale-while-revalidate)",
+      "gcTime (called cacheTime before v5, 5 minutes by default) sets how long data with no active users stays in memory before it is garbage collected",
+      "After a mutation, call queryClient.invalidateQueries({ queryKey: ['todos'] }) to mark matching queries stale and refetch the active ones, or write the new data with setQueryData",
+      "Failed queries are retried 3 times by default with exponential backoff. Set staleTime per query based on how often the data really changes"
+    ],
+    "code": "const { data, isPending, error } = useQuery({\n  queryKey: ['todos', status],\n  queryFn: () => fetchTodos(status),\n  staleTime: 60_000,\n});\n\nconst queryClient = useQueryClient();\nconst addTodo = useMutation({\n  mutationFn: createTodo,\n  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['todos'] }),\n});",
+    "tags": [
+      "tanstack-query",
+      "caching",
+      "server-state",
+      "invalidation"
+    ],
+    "sources": [
+      "https://web.dev/articles/stale-while-revalidate"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-derived-state-01",
+    "topic": "state-management",
+    "level": "mid",
+    "question": "What is derived state, why should you avoid storing it, and how do selectors help?",
+    "keyPoints": [
+      "Derived state is anything you can calculate from existing state or props, such as a filtered list, a total, or fullName from firstName and lastName",
+      "Storing it separately, or syncing it with useEffect, creates redundant state that can drift out of sync and causes extra renders. Calculate it during render instead",
+      "If the calculation is expensive, memoize it with useMemo (or let the React Compiler do it) instead of storing it",
+      "In stores, selectors are functions that read and derive data, such as selectVisibleTodos(state). Components subscribe to the selector result and re-render only when it changes",
+      "Memoized selectors (for example createSelector from Reselect, which Redux Toolkit re-exports) avoid recalculating and avoid returning a new array or object each time, which would otherwise cause re-renders"
+    ],
+    "code": "function TodoList({ todos, filter }: { todos: Todo[]; filter: Filter }) {\n  // Derived during render: no extra state and no syncing effect\n  const visible = useMemo(() => todos.filter((t) => matches(t, filter)), [todos, filter]);\n  return <List items={visible} />;\n}",
+    "tags": [
+      "derived-state",
+      "selectors",
+      "memoization"
+    ],
+    "sources": [
+      "https://react.dev/learn/you-might-not-need-an-effect",
+      "https://react.dev/learn/choosing-the-state-structure"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-normalization-01",
+    "topic": "state-management",
+    "level": "senior",
+    "question": "What does normalizing state mean, and when is it worth doing in a frontend app?",
+    "keyPoints": [
+      "Normalized state stores each entity once, in a lookup table keyed by id, plus arrays of ids for ordering, instead of nested or duplicated objects",
+      "It prevents duplication bugs: when the same user appears in many posts, updating the user in one place updates it everywhere",
+      "Lookups by id are cheap and immutable updates touch less nesting. Selectors join the data back together for the UI",
+      "Redux Toolkit's createEntityAdapter gives you the ids and entities structure with ready-made update functions and selectors. Normalized GraphQL client caches follow the same idea",
+      "The cost is more code for joining data. For data you only display, a query cache keyed by request is often simpler than normalizing everything"
+    ],
+    "code": "type State = {\n  users: { ids: string[]; entities: Record<string, User> };\n  posts: { ids: string[]; entities: Record<string, Post & { authorId: string }> };\n};\n\nconst selectPostWithAuthor = (s: State, id: string) => {\n  const post = s.posts.entities[id];\n  return { ...post, author: s.users.entities[post.authorId] };\n};",
+    "tags": [
+      "normalization",
+      "data-modeling",
+      "redux-toolkit"
+    ],
+    "sources": [
+      "https://react.dev/learn/choosing-the-state-structure"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-url-state-01",
+    "topic": "state-management",
+    "level": "mid",
+    "question": "When should state live in the URL instead of React state, and how do you implement it?",
+    "keyPoints": [
+      "Put state in the URL when it should survive a refresh, be shareable or bookmarkable, and work with back and forward: search terms, filters, sort order, pagination, the selected tab",
+      "Read and build query strings with URLSearchParams. history.pushState adds a history entry, while replaceState changes the URL without one, which suits typing in a search box",
+      "In the Next.js App Router, read query values with useSearchParams in Client Components (or the searchParams page prop on the server) and update them with router.push, router.replace or <Link>",
+      "The URL holds strings, so parse and validate the values, fall back to defaults, and do not copy them into separate local state",
+      "Keep secrets and sensitive data out of URLs, because they end up in browser history, server logs and analytics"
+    ],
+    "code": "'use client';\nfunction SortSelect() {\n  const searchParams = useSearchParams();\n  const router = useRouter();\n  const pathname = usePathname();\n  const sort = searchParams.get('sort') ?? 'newest';\n\n  function onChange(value: string) {\n    const params = new URLSearchParams(searchParams.toString());\n    params.set('sort', value);\n    router.replace(`${pathname}?${params.toString()}`);\n  }\n  return <select value={sort} onChange={(e) => onChange(e.target.value)}>{/* options */}</select>;\n}",
+    "tags": [
+      "url-state",
+      "search-params",
+      "routing"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams",
+      "https://nextjs.org/docs/app/api-reference/functions/use-search-params"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-optimistic-updates-01",
+    "topic": "state-management",
+    "level": "senior",
+    "question": "How do you implement optimistic updates, and how do you handle the request failing?",
+    "keyPoints": [
+      "An optimistic update changes the UI immediately as if the request had succeeded, then reconciles with the server response. It suits likes, toggles, reordering and sending messages",
+      "React's useOptimistic shows a temporary value while an Action is pending and returns to the real state when it settles, so if the real state never changes, the UI reverts on its own",
+      "With a query cache such as TanStack Query: in onMutate cancel in-flight queries, save the previous data and write the optimistic value; in onError restore the saved data; in onSettled invalidate to refetch the truth",
+      "Tell the user when a rollback happens (a toast or inline error), and show pending items differently where it matters",
+      "Avoid it when failure is likely or the effect is hard to undo, such as payments or permanent deletes. Watch for races when several updates are in flight"
+    ],
+    "code": "function LikeButton({ liked, onToggle }: { liked: boolean; onToggle: () => Promise<void> }) {\n  const [optimisticLiked, setOptimisticLiked] = useOptimistic(liked);\n  return (\n    <button onClick={() => startTransition(async () => {\n      setOptimisticLiked(!optimisticLiked);\n      await onToggle(); // if this fails, liked stays the same and the UI reverts\n    })}>\n      {optimisticLiked ? 'Unlike' : 'Like'}\n    </button>\n  );\n}",
+    "tags": [
+      "optimistic-updates",
+      "use-optimistic",
+      "mutations"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useOptimistic"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-prop-drilling-01",
+    "topic": "state-management",
+    "level": "junior",
+    "question": "What is prop drilling, and what are your options for avoiding it?",
+    "keyPoints": [
+      "Prop drilling means passing props through several components that do not use them, only so a deeply nested child can get them",
+      "A few levels is fine and keeps data flow explicit. It becomes a problem when it makes reading and refactoring the code hard",
+      "Try composition first: pass JSX as children or slot props, so the component that owns the data renders the deep child directly",
+      "Use Context for values that many components at different depths need, such as theme, current user or locale, and a store or query cache for shared data that changes often",
+      "Context makes dependencies implicit and components harder to reuse, so do not reach for it just to avoid passing a prop or two"
+    ],
+    "code": "// Instead of passing `user` through Layout and Sidebar, which never use it:\nfunction Page({ user }: { user: User }) {\n  return <Layout sidebar={<Sidebar menu={<UserMenu user={user} />} />} />;\n}",
+    "tags": [
+      "prop-drilling",
+      "composition",
+      "context"
+    ],
+    "sources": [
+      "https://react.dev/learn/passing-data-deeply-with-context"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "state-immutable-updates-01",
+    "topic": "state-management",
+    "level": "junior",
+    "question": "Why must you update React state immutably, and how do you update nested objects and arrays correctly?",
+    "keyPoints": [
+      "React compares old and new state with Object.is. Mutating an object keeps the same reference, so React can skip the re-render and memoized children do not update",
+      "Create new objects and arrays instead: spread ({ ...obj, field }), map to replace an item, filter to remove one, [...arr, item] to add, and copy before sort or reverse (or use toSorted)",
+      "For nested data, copy every level on the path to the change. Deeply nested state is a sign you should flatten it",
+      "Immer (through useImmer or Redux Toolkit) lets you write code that looks like mutation but produces new immutable objects",
+      "Immutable updates also make change detection cheap and enable undo, redo and time-travel debugging"
+    ],
+    "code": "setUser((prev) => ({\n  ...prev,\n  address: { ...prev.address, city: 'Paris' },\n}));\n\nsetTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));",
+    "tags": [
+      "immutability",
+      "state-updates",
+      "arrays"
+    ],
+    "sources": [
+      "https://react.dev/learn/updating-objects-in-state",
+      "https://react.dev/learn/updating-arrays-in-state"
+    ],
+    "needsReview": false
+  }
+]

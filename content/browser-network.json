@@ -292,5 +292,262 @@
       "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"
     ],
     "needsReview": false
+  },
+  {
+    "id": "net-dns-tls-handshake-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "Before the first byte of HTML arrives, what do DNS resolution and the TLS handshake do, and how can a frontend reduce their cost?",
+    "keyPoints": [
+      "DNS turns the hostname into an IP address; answers are cached by the browser, the OS and resolvers for the record's TTL, so only cold lookups pay the full cost",
+      "Over TCP, a three-way handshake comes first, then the TLS handshake negotiates the protocol version and cipher, the server presents a certificate the browser validates against trusted CAs, and both sides derive session keys",
+      "TLS 1.3 needs one round trip for a full handshake instead of two in TLS 1.2, and supports session resumption; HTTP/3 over QUIC combines the transport and TLS handshakes",
+      "Every new origin repeats DNS + connection + TLS, so limit the number of critical third-party origins (fonts, CDNs, APIs)",
+      "Use <link rel=\"preconnect\"> for a few critical origins you will definitely use soon, and dns-prefetch as a cheaper hint or fallback; too many preconnects waste sockets and CPU",
+      "Fonts are fetched in CORS anonymous mode, so a preconnect for a font origin needs the crossorigin attribute to be reused"
+    ],
+    "code": "<!-- Warm up the connection to an origin needed early -->\n<link rel=\"preconnect\" href=\"https://fonts.example-cdn.com\" crossorigin>\n<!-- Cheaper hint: resolve DNS only -->\n<link rel=\"dns-prefetch\" href=\"https://api.example.com\">",
+    "tags": [
+      "dns",
+      "tls",
+      "preconnect",
+      "resource-hints",
+      "latency"
+    ],
+    "sources": [
+      "https://web.dev/articles/preconnect-and-dns-prefetch",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preconnect"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-keep-alive-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "What is HTTP keep-alive (a persistent connection), and why does connection reuse matter for performance?",
+    "keyPoints": [
+      "In HTTP/1.1 connections are persistent by default: after a response, the same TCP (and TLS) connection can carry the next request",
+      "Reuse avoids paying the TCP and TLS handshakes again for every request, and a connection that has been active has usually grown its congestion window beyond TCP slow start",
+      "HTTP/1.1 still handles one request at a time per connection, so browsers open several connections per host (typically around six) to fetch in parallel",
+      "In HTTP/2 and HTTP/3 the Connection and Keep-Alive headers are prohibited; one multiplexed connection per origin carries many concurrent requests",
+      "Servers and proxies close idle connections after a timeout, so very bursty traffic may still open new connections"
+    ],
+    "tags": [
+      "keep-alive",
+      "persistent-connections",
+      "http-1-1",
+      "connection-reuse"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Connection_management_in_HTTP_1.x",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Keep-Alive"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-cdn-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "What is a CDN, how does it make a web app faster, and what should or should not be cached on it?",
+    "keyPoints": [
+      "A content delivery network is a set of geographically distributed edge servers that cache and serve content close to users, cutting latency",
+      "It also offloads traffic from the origin server, absorbs spikes and some attacks, and terminates TLS near the user",
+      "CDNs follow HTTP caching headers: Cache-Control max-age, s-maxage for shared caches, and private to keep personalized responses out of shared caches",
+      "Fingerprinted static assets (JS, CSS, images, fonts) are ideal: long max-age plus immutable, and a new deploy simply uses new URLs",
+      "HTML and API responses need short lifetimes or revalidation, and anything user-specific must never be served from a shared cache",
+      "Prefer versioned URLs over manual purges; purge/invalidation is for mistakes and emergencies"
+    ],
+    "tags": [
+      "cdn",
+      "caching",
+      "edge",
+      "static-assets"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/CDN",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-preflight-cache-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "Your single-page app sends an OPTIONS preflight before nearly every cross-origin API call, adding a round trip each time. How can you reduce or avoid those preflights?",
+    "keyPoints": [
+      "The server can return Access-Control-Max-Age so the browser caches the preflight result instead of repeating it",
+      "Browsers cap that value: MDN lists 24 hours for Firefox and 2 hours for Chromium (since v76), and the default without the header is 5 seconds",
+      "The preflight cache is keyed per request URL (plus origin and credentials mode), so REST paths with many distinct IDs still trigger a preflight per URL",
+      "The most effective fix is to make API calls same-origin, for example through a reverse proxy or framework rewrite, so CORS does not apply at all",
+      "Avoid unnecessary triggers such as custom headers you do not need; but required headers like Authorization or Content-Type: application/json will always need a preflight cross-origin",
+      "Verify in the DevTools Network panel, where preflight requests appear separately from the actual request"
+    ],
+    "tags": [
+      "cors",
+      "preflight",
+      "access-control-max-age",
+      "latency"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age",
+      "https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-content-type-json-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "What do the Content-Type and Accept headers do, and what are the common mistakes when sending and receiving JSON with fetch?",
+    "keyPoints": [
+      "Content-Type describes the media type of the body being sent (application/json for JSON); Accept tells the server which response types the client wants",
+      "fetch does not serialize objects: call JSON.stringify and set Content-Type: application/json, otherwise a string body is sent as text/plain and many servers will not parse it",
+      "When the body is FormData, do not set Content-Type yourself; the browser sets multipart/form-data with the correct boundary",
+      "fetch only rejects on network failures, so check response.ok (or status) before treating a response as success",
+      "response.json() rejects if the body is not valid JSON, for example an HTML error page or an empty 204 response",
+      "Cross-origin, Content-Type: application/json is not a CORS-safelisted value, so it triggers a preflight"
+    ],
+    "code": "const res = await fetch('/api/todos', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },\n  body: JSON.stringify({ title: 'Write tests' }),\n})\nif (!res.ok) throw new Error(`HTTP ${res.status}`)\nconst todo = await res.json()",
+    "tags": [
+      "content-type",
+      "json",
+      "fetch",
+      "http-headers"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-idempotent-methods-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "What do 'safe' and 'idempotent' mean for HTTP methods, and why does the distinction matter for retries and UI design?",
+    "keyPoints": [
+      "Safe methods (GET, HEAD, OPTIONS, TRACE) are meant to be read-only and not change server state",
+      "Idempotent means repeating the same request has the same effect on the server as sending it once: all safe methods plus PUT and DELETE; POST is not, and PATCH is not guaranteed to be",
+      "Idempotency is about server state, not identical responses: a second DELETE may return 404 but the resource is still gone",
+      "Idempotent requests can be retried automatically after a timeout or network error; blindly retrying a POST can create duplicate orders or payments",
+      "Make POST retries safe with a client-generated idempotency key the server deduplicates on (MDN documents an experimental Idempotency-Key header), and disable double submits in the UI",
+      "Never change state on GET: prefetching, crawlers and link previews can trigger GET requests the user never intended"
+    ],
+    "tags": [
+      "http-methods",
+      "idempotency",
+      "safe-methods",
+      "retries"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Idempotent",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Idempotency-Key"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-pagination-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "Compare offset-based and cursor-based pagination. Which would you choose for an API behind a frontend list, and how does the choice affect the client?",
+    "keyPoints": [
+      "Offset/limit (page=3&limit=20) is simple, supports jumping to page N and showing total pages, which suits admin tables",
+      "Offset problems: inserts or deletes between requests shift the window, causing duplicated or skipped items, and large offsets get slow because the database still walks past the skipped rows",
+      "Cursor (keyset) pagination returns an opaque cursor pointing after the last item; the next request continues from it, so it stays stable under inserts and is efficient with an index",
+      "Cursors need a stable, unique sort order (for example created_at plus id as a tiebreaker) and do not support random page access",
+      "Client side: store nextCursor (null means the end), deduplicate items by id, reset the list when filters or sort change, and include the cursor in cache keys",
+      "Next-page links can be returned in the response body or in a Link header with rel=\"next\""
+    ],
+    "tags": [
+      "pagination",
+      "cursor",
+      "offset",
+      "api-design",
+      "infinite-scroll"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Link"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-retry-backoff-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "How would you design retry logic for failed HTTP requests in a frontend app?",
+    "keyPoints": [
+      "Retry only transient failures: network errors, timeouts, 408, 429 and 502/503/504; do not retry 400, 401, 403, 404 or validation errors",
+      "Only auto-retry idempotent requests, or non-idempotent ones that carry an idempotency key, so a retry cannot duplicate a side effect",
+      "Use exponential backoff with jitter and a maximum number of attempts so many clients do not retry in lockstep",
+      "Honor the Retry-After header on 429 and 503 responses instead of your own schedule",
+      "Give each attempt a timeout (AbortSignal.timeout) and let the user cancel; stop retrying when the component unmounts or the user navigates away",
+      "Retry in one layer only (for example the data-fetching library or your API client, not both) and show the user a clear state when retries are exhausted"
+    ],
+    "code": "const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))\nasync function fetchWithRetry(url: string, attempts = 3): Promise<Response> {\n  for (let i = 1; ; i++) {\n    const backoff = Math.random() * 500 * 2 ** i // exponential, full jitter\n    try {\n      const res = await fetch(url, { signal: AbortSignal.timeout(8000) })\n      if (i >= attempts || ![429, 502, 503, 504].includes(res.status)) return res\n      const retryAfter = Number(res.headers.get('Retry-After')) // seconds form only\n      await sleep(retryAfter ? retryAfter * 1000 : backoff)\n    } catch (err) {\n      if (i >= attempts) throw err\n      await sleep(backoff)\n    }\n  }\n}",
+    "tags": [
+      "retries",
+      "exponential-backoff",
+      "retry-after",
+      "resilience",
+      "fetch"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-http2-sharding-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "You are moving a legacy site from HTTP/1.1 to HTTP/2. Which HTTP/1.1-era optimizations, such as domain sharding, concatenation and inlining, would you revisit and why?",
+    "keyPoints": [
+      "Domain sharding spread assets across subdomains to get around HTTP/1.1's per-host connection limit; with HTTP/2 multiplexing, extra shards just add DNS, TCP and TLS setup and split prioritization across connections",
+      "Browsers can coalesce HTTP/2 connections when shard hostnames resolve to the same server and are covered by the same certificate, but it is simpler to serve assets from one origin",
+      "Huge concatenated bundles are less necessary because extra requests are cheap; splitting into route or feature chunks with hashed names improves cache hit rates after deploys",
+      "Do not go to the other extreme: each request still has overhead and compression works better on larger files, so aim for reasonably sized chunks",
+      "Inlining resources and sprites defeat caching; prefer separate cacheable files and preload for critical ones",
+      "Measure before and after with the DevTools Network panel (Protocol column, waterfall) and real-user metrics"
+    ],
+    "tags": [
+      "http2",
+      "domain-sharding",
+      "bundling",
+      "multiplexing",
+      "performance"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/HTTP_2",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Connection_management_in_HTTP_1.x"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-bfcache-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "What is the back/forward cache (bfcache), what makes a page ineligible for it, and how do you keep data fresh when a page is restored from it?",
+    "keyPoints": [
+      "The bfcache keeps a full in-memory snapshot of a page, including the JavaScript heap, so back and forward navigations restore it instantly instead of reloading",
+      "Never use the unload event: it blocks bfcache in Firefox and is unreliable or deprecated elsewhere; use pagehide instead",
+      "Other blockers include Cache-Control: no-store on the page (historically ineligible, with work underway in Chrome to change this), in-progress work shared with other tabs such as an open IndexedDB transaction, and in older browsers a window.opener reference from a target=_blank link without noopener",
+      "Open WebSocket or WebRTC connections block bfcache in some browsers, so close them on pagehide and reopen on pageshow",
+      "pageshow fires on restore with event.persisted === true; use it to refresh stale data, re-check auth or reconnect",
+      "Test with Chrome DevTools: Application > Back/forward cache runs a test and lists the reasons a page was not cached"
+    ],
+    "code": "window.addEventListener('pageshow', (event) => {\n  if (event.persisted) {\n    // Restored from bfcache: refresh time-sensitive data\n    refreshNotifications()\n  }\n})\nwindow.addEventListener('pagehide', () => socket?.close())",
+    "tags": [
+      "bfcache",
+      "navigation",
+      "pageshow",
+      "pagehide",
+      "performance"
+    ],
+    "sources": [
+      "https://web.dev/articles/bfcache",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event"
+    ],
+    "needsReview": false
   }
 ]

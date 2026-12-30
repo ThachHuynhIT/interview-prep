@@ -188,5 +188,191 @@
       "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"
     ],
     "needsReview": false
+  },
+  {
+    "id": "design-chat-app-ui-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "Design the frontend of a chat application with one-to-one and group conversations. What are the key decisions?",
+    "keyPoints": [
+      "Requirements: real-time delivery, message history, unread counts, typing indicators or read receipts, attachments, several tabs or devices for one user",
+      "Transport: a WebSocket for two-way real-time messages; load history over HTTP with cursor pagination and fetch older pages when the user scrolls up",
+      "Optimistic send: render the message at once with a client-generated id and a sending status, reconcile it with the server acknowledgement, show retry on failure, deduplicate by id and order by server sequence or timestamp",
+      "Performance: virtualize long conversations, keep the scroll position when prepending older messages, auto-scroll to new messages only if the user is already at the bottom",
+      "Edge cases: reconnect with backoff and fetch messages missed since the last known id, queue unsent messages while offline, announce incoming messages accessibly (role=\"log\" is a polite live region)"
+    ],
+    "tags": ["chat", "websocket", "optimistic-ui", "virtualization", "pagination"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/log_role"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-image-gallery-upload-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "Design an image gallery where users can upload, preview and browse their photos.",
+    "keyPoints": [
+      "Requirements: allowed file types and maximum size, multiple files at once, upload progress, mobile camera input, expected number of images per user",
+      "Upload UI: <input type=\"file\" accept=\"image/*\" multiple> plus drag and drop; validate type and size on the client for fast feedback and again on the server for safety; preview with URL.createObjectURL and revoke the URL when done",
+      "Data flow: upload each file with its own progress, cancel and retry, limit concurrent uploads; for large files consider direct-to-storage or resumable uploads; XMLHttpRequest upload progress events are the widely supported way to show progress",
+      "Browsing performance: server-generated thumbnails in several sizes served with srcset and sizes, loading=\"lazy\", width and height (or aspect-ratio) to avoid layout shift, virtualize very large grids",
+      "Edge cases: let users add alt text, keyboard-accessible lightbox (focus management, Escape to close), strip location metadata from photos for privacy, clear error states for failed files"
+    ],
+    "tags": ["file-upload", "images", "responsive-images", "lazy-loading", "file-api"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/File_API/Using_files_from_web_applications",
+      "https://web.dev/articles/serve-responsive-images"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-form-builder-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "Design a dynamic form builder: admins define forms (fields, validation, conditional logic) and end users fill them in.",
+    "keyPoints": [
+      "Requirements: supported field types, validation rules, conditional visibility, multi-page forms, who builds versus who fills, how definitions change over time",
+      "Schema-driven design: a JSON form definition (field id, type, label, validation, visibility rules) is the single source of truth; a registry maps each field type to a component; the builder UI only edits the definition",
+      "Data flow: answers stored by field id; conditional rules expressed declaratively and evaluated by your code, never by eval of user-provided code; validate on the client for UX and on the server with the same definition",
+      "Performance: avoid re-rendering the whole form on each keystroke (uncontrolled inputs or per-field subscriptions), lazy-load rarely used field types",
+      "Edge cases: version form definitions so submissions stay tied to the version that was filled in, decide what happens to values of fields that become hidden, every generated field needs a label, linked error messages and fieldset/legend for groups"
+    ],
+    "tags": ["forms", "schema-driven-ui", "validation", "architecture", "accessibility"],
+    "sources": [
+      "https://www.w3.org/WAI/tutorials/forms/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-notification-system-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "How would you design in-app notifications: a bell icon with a list, toast messages, and optional browser notifications?",
+    "keyPoints": [
+      "Requirements: which events notify, real-time or not, read and unread state shared across devices, per-category user preferences",
+      "Delivery: fetch a paginated list and unread count on load, then receive new items over a real-time channel (WebSocket or Server-Sent Events) while the app is open; the Push API with a service worker covers the closed-app case",
+      "Browser notifications: ask for permission in response to a user action with a clear reason, never on page load, and respect a denied permission",
+      "Toast UI: a queue with a maximum count and deduplication, does not steal focus, can be dismissed, uses a polite live region (assertive only for urgent messages); the notification center keeps history so nothing is lost when a toast disappears",
+      "Edge cases: sync read state across tabs (for example BroadcastChannel) and devices (server), group noisy notifications, handle missed items after reconnect"
+    ],
+    "tags": ["notifications", "toasts", "push-api", "live-regions", "real-time"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API",
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-multi-step-checkout-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "Design a multi-step checkout flow (cart, shipping, payment, review). What do you need to get right?",
+    "keyPoints": [
+      "State: one checkout state (reducer or state machine) holding each step's validated data; the current step lives in the URL so Back, refresh and deep links work; persist a draft but never store raw card data yourself, use the payment provider's hosted fields or SDK",
+      "UX: a progress indicator that marks the current step (aria-current=\"step\"), validate per step, allow editing earlier steps from the review page, keep the number of fields minimal",
+      "Autofill: correct input types and autocomplete values (for example shipping address-line1, cc-number) make forms much faster to complete on mobile",
+      "Reliability: prevent double submission (disable the button and send an idempotency key with the order request), handle payment failures and extra authentication steps, re-check price and stock on the server at submit",
+      "Measure drop-off per step to find where users abandon the funnel"
+    ],
+    "tags": ["checkout", "forms", "state-machine", "autofill", "payments"],
+    "sources": [
+      "https://www.w3.org/WAI/tutorials/forms/multi-page/",
+      "https://web.dev/articles/payment-and-address-form-best-practices"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-collaborative-editor-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "At a high level, how would you design a real-time collaborative document editor like Google Docs?",
+    "keyPoints": [
+      "Requirements: concurrent editing, presence (cursors and selections), offline edits, history and undo, document size, permissions",
+      "Core problem is merging concurrent edits: Operational Transformation transforms operations against concurrent ones, usually through a central server; CRDTs are data structures whose updates merge deterministically in any order, which suits offline and peer-to-peer; in practice use a proven library (for example Yjs or Automerge) instead of inventing one",
+      "Data flow: apply local edits immediately, send updates over a WebSocket, the server relays and persists them; presence data is sent separately as ephemeral, lossy state",
+      "Persistence: periodic snapshots plus a compacted update log; load the latest snapshot then apply newer updates; undo is per user so you only undo your own changes",
+      "Edge cases: resync after reconnect, enforce viewer/editor permissions on the server, large documents, integrating the model with a rich-text editor"
+    ],
+    "tags": ["collaboration", "crdt", "operational-transformation", "websocket", "real-time"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-feature-flags-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "How would you implement feature flags in a frontend application, and what are the risks?",
+    "keyPoints": [
+      "Uses: separate deploy from release, gradual percentage rollouts, A/B tests, kill switches, merging unfinished work behind a flag (trunk-based development)",
+      "Evaluation: resolve flags on the server or flag service using user context and send the resolved values with the initial payload, so the UI does not flash the wrong variant while flags load",
+      "Code: one typed access point (for example a useFlag hook) with a safe default when the flag service is unavailable; check flags at route or component boundaries instead of scattering conditions",
+      "Security: client-side flags are visible and can be changed by the user, so never use them for authorization; code behind a flag is still shipped unless it is split into a separately loaded chunk",
+      "Hygiene: each flag has an owner and a removal date, stale flags are deleted, and both code paths are tested while the flag exists"
+    ],
+    "tags": ["feature-flags", "rollout", "ab-testing", "release-management"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "design-analytics-tracking-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "Design the client-side analytics and event tracking layer for a web app.",
+    "keyPoints": [
+      "Start from the product questions to answer, then write a tracking plan: event names, properties and owners, so naming stays consistent",
+      "One typed track(event, properties) wrapper with vendors behind an adapter, so you can switch or add providers without touching feature code",
+      "Delivery: queue and batch events, flush on an interval or size limit, and flush when the page becomes hidden (visibilitychange) using navigator.sendBeacon or fetch with keepalive, because unload events are unreliable",
+      "Performance: never block user interactions, load third-party scripts deferred, sample very high-volume events",
+      "Privacy: respect consent before tracking, keep personal data out of event properties and URLs, and validate events in development or CI"
+    ],
+    "tags": ["analytics", "event-tracking", "send-beacon", "privacy", "batching"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-accessibility-at-scale-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "How do you make accessibility sustainable across a large product built by many teams?",
+    "keyPoints": [
+      "Agree on a target standard (for example WCAG 2.2 level AA) and make it part of the definition of done, not a final audit",
+      "Bake accessibility into shared design-system components (keyboard support, focus management, ARIA patterns from the APG) so every team gets it by default",
+      "Automate what you can: lint rules, automated checks such as axe in component and end-to-end tests in CI; automated tools find only part of the issues, so keep manual keyboard and screen reader testing",
+      "Process and people: accessibility in design reviews (contrast, focus order, content), training, champions in each team, issues tracked and prioritized by user impact",
+      "Include people with disabilities in research and testing, and provide a way for users to report accessibility problems"
+    ],
+    "tags": ["accessibility", "wcag", "design-system", "process", "testing"],
+    "sources": [
+      "https://www.w3.org/WAI/standards-guidelines/wcag/",
+      "https://www.w3.org/WAI/ARIA/apg/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "design-performance-monitoring-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "Design real-user performance monitoring (RUM) and a dashboard for a frontend app.",
+    "keyPoints": [
+      "Collect field data for the Core Web Vitals: LCP, INP and CLS (good thresholds: LCP up to 2.5 s, INP up to 200 ms, CLS up to 0.1), using PerformanceObserver or the web-vitals library",
+      "Attach context to each metric: route, device type, connection, release version, and attribution such as the LCP element or the slow interaction target",
+      "Send data with navigator.sendBeacon when the page becomes hidden, and sample traffic to control cost",
+      "Dashboard: show the 75th percentile (the percentile the Core Web Vitals use) rather than averages, segment by page, device and release, show trends and alert on regressions after a deploy",
+      "Combine with lab tools (Lighthouse, performance budgets in CI) for debugging, remembering that lab and field results differ"
+    ],
+    "tags": ["performance", "rum", "core-web-vitals", "monitoring", "dashboard"],
+    "sources": [
+      "https://web.dev/articles/vitals",
+      "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver"
+    ],
+    "needsReview": false
   }
 ]

@@ -214,5 +214,211 @@
       "https://www.typescriptlang.org/docs/handbook/declaration-merging.html"
     ],
     "needsReview": false
+  },
+  {
+    "id": "ts-keyof-typeof-indexed-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "Explain the keyof and typeof type operators and indexed access types. How do you use them to derive types from existing values?",
+    "keyPoints": [
+      "keyof T produces a union of T's property keys as literal types, such as 'id' | 'name'",
+      "In a type position, typeof x gives the static type of a value, so you derive types from runtime objects, functions or config instead of duplicating them",
+      "Indexed access T['key'] looks up the type of a property; T[keyof T] gives the union of all value types and Arr[number] gives an array's element type",
+      "With as const, (typeof ROLES)[number] turns a constant array into a union type that stays in sync with the data",
+      "keyof on a type with a string index signature gives string | number, because JavaScript converts numeric keys to strings",
+      "Indexed access works on types, not values: use a literal key type or typeof on a const, not a runtime variable"
+    ],
+    "code": "const ROLES = ['admin', 'editor', 'viewer'] as const;\ntype Role = (typeof ROLES)[number]; // 'admin' | 'editor' | 'viewer'\n\nconst defaultConfig = { theme: 'dark', pageSize: 20 };\ntype Config = typeof defaultConfig; // { theme: string; pageSize: number }\ntype ConfigKey = keyof Config;      // 'theme' | 'pageSize'\ntype PageSize = Config['pageSize']; // number\n\nfunction createUser() { return { id: 1, name: 'Ana' }; }\ntype User = ReturnType<typeof createUser>;\ntype UserValue = User[keyof User];  // number | string",
+    "tags": ["keyof", "typeof", "indexed-access-types", "type-operators"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/keyof-types.html",
+      "https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-template-literal-types-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What are template literal types, and what are practical uses for them in a frontend codebase?",
+    "keyPoints": [
+      "Template literal types build string literal types with template string syntax, such as `on${string}` or `${Variant}-${Size}`",
+      "Unions inside them expand to every combination (a cross product), so keep the unions small",
+      "The intrinsic types Uppercase, Lowercase, Capitalize and Uncapitalize transform string literal types",
+      "Combined with key remapping (as) in mapped types they generate names, such as onXChange handlers from a props or form type",
+      "With infer they can parse strings at the type level, for example extracting route params from '/users/:id'",
+      "Practical uses: typed event names, CSS class or design-token keys, i18n keys and typed routes; very deep type-level parsing slows the compiler and hurts readability"
+    ],
+    "code": "type Size = 'sm' | 'md' | 'lg';\ntype Variant = 'solid' | 'outline';\ntype ButtonClass = `btn-${Variant}-${Size}`; // 6 combinations\n\ntype Handlers<T> = {\n  [K in keyof T & string as `on${Capitalize<K>}Change`]: (value: T[K]) => void;\n};\ntype FormHandlers = Handlers<{ email: string; age: number }>;\n// { onEmailChange: (value: string) => void; onAgeChange: (value: number) => void }\n\ntype Params<P extends string> =\n  P extends `${string}:${infer Name}/${infer Rest}` ? Name | Params<`/${Rest}`>\n  : P extends `${string}:${infer Name}` ? Name\n  : never;\ntype RouteParams = Params<'/users/:userId/posts/:postId'>; // 'userId' | 'postId'",
+    "tags": ["template-literal-types", "mapped-types", "infer"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html",
+      "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-infer-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "How does the infer keyword work? Show how you would extract types such as a promise's result, a function's first parameter or a tuple's first element.",
+    "keyPoints": [
+      "infer can only appear in the extends clause of a conditional type; it declares a type variable that TypeScript fills in by matching the checked type against a pattern",
+      "If the pattern does not match, the false branch is used, which is often never",
+      "You can infer from any position: parameters, return types, array or tuple elements, promise results, generic arguments and template literal parts",
+      "Recursive conditional types handle nested structures, such as unwrapping nested promises (the idea behind the built-in Awaited) or walking a tuple head by head",
+      "Since TypeScript 4.7, infer X extends C adds a constraint to what is inferred, for example only matching string elements",
+      "When inferring from an overloaded function, TypeScript uses the last signature, so ReturnType and Parameters may not match the overload you expect"
+    ],
+    "code": "type UnwrapPromise<T> = T extends Promise<infer U> ? UnwrapPromise<U> : T;\ntype A = UnwrapPromise<Promise<Promise<number>>>; // number\n\ntype FirstArg<F> = F extends (first: infer P, ...rest: any[]) => any ? P : never;\ntype B = FirstArg<(id: string, force?: boolean) => void>; // string\n\ntype Head<T extends readonly unknown[]> = T extends readonly [infer H, ...unknown[]] ? H : never;\ntype C = Head<[1, 2, 3]>; // 1\n\n// TypeScript 4.7+: constrain what infer may match\ntype FirstString<T> = T extends [infer S extends string, ...unknown[]] ? S : never;\ntype D = FirstString<['a', 1]>; // 'a'\ntype E = FirstString<[1, 'a']>; // never",
+    "tags": ["infer", "conditional-types", "type-level-programming"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html",
+      "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-overloads-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What are function overloads in TypeScript, how do you write them, and when would you prefer a union or a generic instead?",
+    "keyPoints": [
+      "Overloads are several call signatures followed by one implementation; callers only see the overload signatures, not the implementation signature",
+      "The implementation signature must be compatible with every overload and is usually wider, so you still narrow inside the body",
+      "TypeScript picks the first overload that matches in declaration order, so put more specific signatures first",
+      "Use overloads when the return type depends on the argument values or arity in a way one signature cannot express",
+      "The handbook recommends union-typed parameters over overloads when possible; a generic or conditional return type can also replace them",
+      "Overloads do not exist at runtime: there is a single JavaScript function, so the implementation must handle every case"
+    ],
+    "code": "function parse(value: string, as: 'number'): number;\nfunction parse(value: string, as: 'date'): Date;\nfunction parse(value: string, as: 'number' | 'date'): number | Date {\n  return as === 'number' ? Number(value) : new Date(value);\n}\nconst n = parse('42', 'number');       // number\nconst d = parse('2024-01-01', 'date'); // Date\n// The implementation signature is not callable from outside\n\n// Prefer a union parameter when the return type does not depend on the input\nfunction len(x: string | unknown[]): number {\n  return x.length;\n}",
+    "tags": ["overloads", "functions", "narrowing"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/functions.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-abstract-class-vs-interface-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "What is the difference between an abstract class and an interface in TypeScript? When would you use each?",
+    "keyPoints": [
+      "An interface only describes a shape; it is erased at compile time and emits no JavaScript",
+      "An abstract class is a real class at runtime: it cannot be instantiated directly but can contain implemented methods, fields, a constructor and access modifiers such as protected",
+      "abstract members declare methods or properties that every concrete subclass must implement",
+      "A class can implement many interfaces but can extend only one class",
+      "Use interfaces for contracts and data shapes (props, API types, services with several implementations); use an abstract class when subclasses should share real code or state, as in the template method pattern",
+      "Because interfaces are erased you cannot use instanceof with them, while instanceof works with abstract classes"
+    ],
+    "code": "interface Logger { log(message: string): void }\n\nabstract class Repository<T> {\n  protected cache = new Map<string, T>();\n  abstract fetchOne(id: string): Promise<T>; // subclasses must implement it\n  async get(id: string): Promise<T> {        // shared, real code\n    if (!this.cache.has(id)) this.cache.set(id, await this.fetchOne(id));\n    return this.cache.get(id)!;\n  }\n}\nclass UserRepo extends Repository<{ id: string }> implements Logger {\n  async fetchOne(id: string) { return { id }; }\n  log(message: string) { console.log(message); }\n}\n// new Repository(); // error: cannot create an instance of an abstract class",
+    "tags": ["abstract-classes", "interfaces", "oop"],
+    "sources": ["https://www.typescriptlang.org/docs/handbook/2/classes.html"],
+    "needsReview": false
+  },
+  {
+    "id": "ts-readonly-as-const-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "What do readonly, ReadonlyArray and as const do in TypeScript, and how do they differ from Object.freeze?",
+    "keyPoints": [
+      "readonly on a property or index signature prevents reassignment through that type at compile time",
+      "readonly string[] (ReadonlyArray<string>) removes mutating methods such as push and sort from the type",
+      "as const makes a literal expression readonly all the way down and keeps the narrowest literal types: 'dark' does not widen to string and arrays become readonly tuples",
+      "These are compile-time checks only; Object.freeze is enforced at runtime, but it is shallow",
+      "readonly is shallow too: nested objects stay mutable unless their types are also readonly",
+      "A mutable array can be passed where a readonly array is expected but not the other way round, so accept readonly arrays in parameters you do not mutate"
+    ],
+    "code": "const theme = { mode: 'dark', sizes: [8, 16] } as const;\n// { readonly mode: 'dark'; readonly sizes: readonly [8, 16] }\n\nfunction total(items: readonly number[]) {\n  // items.push(1); // error: 'push' does not exist on readonly number[]\n  return items.reduce((a, b) => a + b, 0);\n}\n\ninterface Point { readonly x: number; readonly y: number }\nconst p: Point = { x: 1, y: 2 };\n// p.x = 5; // error, but only at compile time\n\nconst frozen = Object.freeze({ nested: { a: 1 } });\nfrozen.nested.a = 2; // allowed: freeze and Readonly are shallow",
+    "tags": ["readonly", "as-const", "immutability"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+      "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-4.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-branded-types-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "What are branded (nominal) types in TypeScript, and what problems do they solve?",
+    "keyPoints": [
+      "TypeScript is structural, so two aliases of string such as UserId and OrderId are interchangeable and mixing them up is not caught",
+      "A brand intersects the base type with a unique marker property, such as string & { readonly [brand]: 'UserId' }, so plain strings and other brands are no longer assignable",
+      "Values get the brand only through a constructor or validation function (a smart constructor) that checks the invariant and casts in one place",
+      "Using a declared unique symbol as the brand key keeps it from colliding with real properties",
+      "Use cases: IDs of different entities, validated values (Email, NonEmptyString), units (Cents vs Dollars) and sanitized HTML",
+      "Brands are erased at runtime: zero cost, but no runtime protection, so validate at the boundary"
+    ],
+    "code": "declare const brand: unique symbol;\ntype Brand<T, B extends string> = T & { readonly [brand]: B };\n\ntype UserId = Brand<string, 'UserId'>;\ntype OrderId = Brand<string, 'OrderId'>;\n\nfunction toUserId(raw: string): UserId {\n  if (!/^u_\\w+$/.test(raw)) throw new Error('invalid user id');\n  return raw as UserId; // the only place that casts\n}\nfunction loadUser(id: UserId) { /* ... */ }\n\nloadUser(toUserId('u_123')); // ok\n// loadUser('u_123');        // error: string is not assignable to UserId\n// loadUser(orderId);        // error: OrderId is not assignable to UserId",
+    "tags": ["branded-types", "nominal-typing", "type-safety"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/type-compatibility.html",
+      "https://www.typescriptlang.org/docs/handbook/symbols.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-runtime-validation-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "TypeScript types disappear at runtime. How do you make API responses type-safe, for example with a schema validation library like Zod?",
+    "keyPoints": [
+      "Types are erased at compile time and response.json() returns any, so typing the result as User is an unchecked assertion: the server can still send something else",
+      "Treat external data (API responses, localStorage, URL params, postMessage) as unknown and validate it at the boundary",
+      "Schema libraries such as Zod or Valibot define a runtime schema once and infer the static type from it (z.infer in Zod), so validation and types cannot drift apart",
+      "Parse instead of just asserting: safeParse returns either typed data or a structured error you can log and turn into an error state in the UI",
+      "Without a library, write type predicates (value is User) or assertion functions (asserts value is User), but they must be kept in sync with the type by hand",
+      "Alternatives and complements: generate types from OpenAPI or GraphQL schemas; validate at the edges rather than on every internal call to limit runtime cost"
+    ],
+    "code": "import { z } from 'zod';\n\nconst User = z.object({ id: z.string(), name: z.string(), role: z.enum(['admin', 'member']) });\ntype User = z.infer<typeof User>; // static type derived from the schema\n\nasync function getUser(id: string): Promise<User> {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  const result = User.safeParse(await res.json()); // json() is untyped (any)\n  if (!result.success) {\n    throw new Error('Unexpected response shape', { cause: result.error });\n  }\n  return result.data; // typed as User and actually checked\n}",
+    "tags": ["runtime-validation", "zod", "api", "type-guards"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-module-resolution-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "How does module resolution work in TypeScript? Explain the module and moduleResolution options, and how paths aliases and package.json exports fit in.",
+    "keyPoints": [
+      "module sets the module format TypeScript emits or assumes (for example esnext, nodenext or preserve); moduleResolution sets how import specifiers are resolved to files",
+      "moduleResolution bundler (TypeScript 5.0+) models bundlers such as Vite, webpack and Next.js: it supports package.json exports and imports and does not require file extensions in relative imports",
+      "node16 and nodenext model Node.js: relative imports in ES modules need explicit extensions (written as .js even when the source is .ts), and package.json type decides ESM vs CommonJS",
+      "node10 (formerly called node) is legacy and ignores package.json exports, so it can resolve different files than your runtime does",
+      "paths only changes how TypeScript resolves imports and does not rewrite emitted code, so the bundler or runtime must know the same aliases (Next.js reads tsconfig paths itself)",
+      "Choose settings that match the tool that actually runs or bundles the code, and use traceResolution to debug an import that will not resolve"
+    ],
+    "code": "// tsconfig.json for a Vite or Next.js app\n{\n  \"compilerOptions\": {\n    \"module\": \"esnext\",\n    \"moduleResolution\": \"bundler\",\n    \"paths\": { \"@/*\": [\"./src/*\"] },\n    \"noEmit\": true\n  }\n}\n// A package that runs directly in Node instead:\n//   \"module\": \"nodenext\"  (moduleResolution then defaults to nodenext)\n//   relative ESM imports need extensions: import { x } from './utils.js'",
+    "tags": ["tsconfig", "module-resolution", "esm", "tooling"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/modules/reference.html",
+      "https://www.typescriptlang.org/tsconfig/#moduleResolution"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-generic-react-components-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "How do you write a generic React component in TypeScript, such as a typed List or Select, and what are the pitfalls?",
+    "keyPoints": [
+      "Give the component a type parameter so props relate to each other: items: T[], renderItem: (item: T) => ReactNode, onSelect: (item: T) => void",
+      "TypeScript infers T from the props at the call site, so consumers get typed callbacks without writing the type argument",
+      "Add constraints for what the component needs, such as T extends { id: string } for keys, or K extends keyof T for table column definitions",
+      "In .tsx files an arrow function with <T> is parsed as JSX: write <T,> or <T extends unknown>, or use a function declaration",
+      "Wrappers such as memo and forwardRef lose the generic signature; in React 19 ref is a regular prop for function components, so forwardRef is not needed, and a type assertion is a common workaround for memo",
+      "Do not make a component generic when a union or a simple prop type is enough"
+    ],
+    "code": "type ListProps<T> = {\n  items: T[];\n  getKey: (item: T) => string;\n  renderItem: (item: T) => React.ReactNode;\n  onSelect?: (item: T) => void;\n};\nfunction List<T>({ items, getKey, renderItem, onSelect }: ListProps<T>) {\n  return <ul>{items.map((item) => (\n    <li key={getKey(item)} onClick={() => onSelect?.(item)}>{renderItem(item)}</li>\n  ))}</ul>;\n}\n// T is inferred as User, so `u` is typed in every callback\n<List items={users} getKey={(u) => u.id} renderItem={(u) => u.name} />;\n\nconst Select = <T,>(props: { options: T[]; value: T }) => null; // <T,> in .tsx",
+    "tags": ["generics", "react", "components"],
+    "sources": [
+      "https://react.dev/learn/typescript",
+      "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+    ],
+    "needsReview": false
   }
 ]

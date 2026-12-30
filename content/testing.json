@@ -190,5 +190,196 @@
       "https://testing-library.com/docs/react-testing-library/api/#renderhook"
     ],
     "needsReview": false
+  },
+  {
+    "id": "testing-test-doubles-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "What is the difference between a dummy, a stub, a spy, a mock and a fake? Give a frontend example of each.",
+    "keyPoints": [
+      "Dummy: passed only to fill a parameter and never used, for example a no-op onClose prop that the test does not care about",
+      "Stub: returns canned answers so the test controls indirect inputs, for example an API function that always resolves with the same user",
+      "Spy: records how it was called so you can assert on the calls, for example that onSubmit was called once with the form values. vi.spyOn wraps a real method and can still call through to it",
+      "Mock: a double set up with expectations that verifies the interaction itself. In Vitest and Jest the word \"mock\" (vi.fn) is used loosely for stubs and spies too",
+      "Fake: a working but simplified implementation, such as an in-memory repository, a fake storage object, or request handlers that act as a fake backend",
+      "Prefer stubs and fakes at the boundaries and assert on visible results. Heavy interaction mocking ties tests to implementation details"
+    ],
+    "code": "const onSubmit = vi.fn();                                        // spy\nconst getUser = vi.fn().mockResolvedValue({ name: 'Ada' });      // stub\nconst storage = new Map<string, string>();                       // fake store\n\nrender(\n  <ProfileForm getUser={getUser} storage={storage} onSubmit={onSubmit} onClose={() => {}} />, // onClose: dummy\n);",
+    "tags": [
+      "test-doubles",
+      "mocking",
+      "stubs",
+      "fakes"
+    ],
+    "sources": [
+      "https://vitest.dev/guide/mocking",
+      "https://vitest.dev/api/vi"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-user-event-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "What is the difference between fireEvent and user-event in Testing Library, and which should you use?",
+    "keyPoints": [
+      "fireEvent dispatches a single DOM event, for example fireEvent.click(button). It is low level and skips the other events a real user would trigger",
+      "user-event simulates whole interactions: user.type focuses the element and fires the keyboard and input events for each character, and user.click includes pointer and mouse events",
+      "user-event also refuses interactions a user could not perform, such as clicking an element with pointer-events: none, which catches real bugs",
+      "Create an instance with userEvent.setup() at the start of each test and await every call, because the v14 APIs return promises",
+      "Prefer user-event for interactions and keep fireEvent for edge cases user-event does not model"
+    ],
+    "code": "test('submits the search', async () => {\n  const user = userEvent.setup();\n  const onSearch = vi.fn();\n  render(<SearchForm onSearch={onSearch} />);\n\n  await user.type(screen.getByRole('searchbox'), 'react');\n  await user.click(screen.getByRole('button', { name: /search/i }));\n\n  expect(onSearch).toHaveBeenCalledWith('react');\n});",
+    "tags": [
+      "user-event",
+      "fire-event",
+      "react-testing-library"
+    ],
+    "sources": [
+      "https://testing-library.com/docs/user-event/intro",
+      "https://testing-library.com/docs/dom-testing-library/api-events"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-fake-timers-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "How do you test code that depends on time, such as a debounced search or a toast that disappears after 5 seconds?",
+    "keyPoints": [
+      "Use fake timers (vi.useFakeTimers()) to replace setTimeout, setInterval and Date, so the test runs instantly and gives the same result every time",
+      "Move time forward explicitly with vi.advanceTimersByTime(ms), or flush timers with vi.runAllTimers() or vi.runOnlyPendingTimers(). Use the async variants such as vi.advanceTimersByTimeAsync when promises are involved",
+      "With user-event, pass your runner's timer function: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }). Otherwise its internal delays can make the test hang",
+      "Restore real timers with vi.useRealTimers() in afterEach so other tests are not affected. vi.setSystemTime pins the current date for date-dependent UI",
+      "When advancing timers causes React state updates outside Testing Library helpers, wrap the call in act() to avoid act warnings"
+    ],
+    "code": "beforeEach(() => vi.useFakeTimers());\nafterEach(() => vi.useRealTimers());\n\ntest('toast hides after 5 seconds', () => {\n  render(<Toast message=\"Saved\" />);\n  expect(screen.getByText('Saved')).toBeInTheDocument();\n\n  act(() => {\n    vi.advanceTimersByTime(5000);\n  });\n\n  expect(screen.queryByText('Saved')).not.toBeInTheDocument();\n});",
+    "tags": [
+      "fake-timers",
+      "vitest",
+      "async"
+    ],
+    "sources": [
+      "https://vitest.dev/guide/mocking/timers",
+      "https://testing-library.com/docs/user-event/options"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-coverage-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "What does code coverage tell you and not tell you, and how would you use coverage thresholds on a team?",
+    "keyPoints": [
+      "Coverage measures which lines, statements, branches and functions ran during the tests, not whether their behaviour was checked. A test with no assertions can still produce high coverage",
+      "Branch coverage says more than line coverage: an if without an else, or a short-circuit &&, can count as covered while one path never ran",
+      "Chasing a percentage leads to brittle tests of trivial code. Focus on critical logic and use the uncovered report to find missing edge cases",
+      "Vitest collects coverage with the v8 provider (the default) or istanbul. Configure coverage.include so files that no test imports still appear in the report, and set thresholds so CI fails when coverage drops",
+      "Mutation testing, which changes the code and checks that some test fails, is a stronger measure of whether tests actually catch bugs"
+    ],
+    "tags": [
+      "coverage",
+      "vitest",
+      "ci",
+      "test-quality"
+    ],
+    "sources": [
+      "https://vitest.dev/guide/coverage"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-accessibility-queries-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "How do accessibility-focused queries such as getByRole help your tests, and how do you add automated accessibility checks?",
+    "keyPoints": [
+      "getByRole('button', { name: 'Save' }) finds elements the way assistive technology does, by ARIA role and accessible name. The test fails if the button is really a clickable div or has no label",
+      "Role query options such as name, level (for headings), checked, selected, expanded and hidden let you assert state through the accessibility tree",
+      "Playwright's page.getByRole works the same way in end-to-end tests, and @axe-core/playwright runs the axe engine to catch problems such as missing labels, invalid ARIA attributes and duplicate ids",
+      "Automated checks find only part of the problems. Still test keyboard navigation and focus management, and do manual and screen reader testing"
+    ],
+    "code": "import AxeBuilder from '@axe-core/playwright';\n\ntest('home page has no detectable a11y violations', async ({ page }) => {\n  await page.goto('/');\n  const results = await new AxeBuilder({ page }).analyze();\n  expect(results.violations).toEqual([]);\n});",
+    "tags": [
+      "accessibility",
+      "queries",
+      "axe",
+      "playwright"
+    ],
+    "sources": [
+      "https://testing-library.com/docs/queries/byrole",
+      "https://playwright.dev/docs/accessibility-testing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-visual-regression-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "How would you add visual regression testing to a frontend project, and how do you keep it from becoming flaky?",
+    "keyPoints": [
+      "Visual tests compare a screenshot with an approved baseline. Playwright's expect(page).toHaveScreenshot() writes the baseline and fails on the first run, then compares later runs pixel by pixel",
+      "Screenshots differ between browsers and operating systems because of fonts and rendering, so baselines are stored per browser and platform. Generate and compare them in the same environment, usually a fixed CI image",
+      "Reduce noise: mask dynamic regions such as dates and avatars with the mask option, wait for fonts and data, avoid animations and hover states, and tune threshold or maxDiffPixels",
+      "Update baselines on purpose with --update-snapshots, and review the image diffs in code review like any other change",
+      "Prefer focused component or element screenshots over many full pages, because every baseline is something the team has to maintain"
+    ],
+    "code": "test('dashboard looks right', async ({ page }) => {\n  await page.goto('/dashboard');\n  await expect(page).toHaveScreenshot('dashboard.png', {\n    mask: [page.getByTestId('last-updated')],\n    maxDiffPixels: 100,\n  });\n});",
+    "tags": [
+      "visual-regression",
+      "screenshots",
+      "playwright"
+    ],
+    "sources": [
+      "https://playwright.dev/docs/test-snapshots"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-contract-tests-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "What are contract tests, and how do they help a frontend team that depends on a separate backend API?",
+    "keyPoints": [
+      "A contract test checks that the provider (the API) and the consumer (the frontend) agree on request and response shapes, without running a full end-to-end environment",
+      "Consumer-driven contracts, for example with Pact: the frontend records the interactions it relies on, and the backend's CI verifies that it still satisfies them, which catches breaking changes before deploy",
+      "Schema-based approach: validate real or mocked responses against a shared OpenAPI or JSON Schema, and generate TypeScript types or runtime validators from the same spec",
+      "Contracts keep network mocks honest. Without them, mocked tests can keep passing after the real API has changed",
+      "They check shape and agreed behaviour, not business logic or UI, so keep a few end-to-end smoke tests against the real stack"
+    ],
+    "code": "test('GET /api/users/1 matches the contract', async ({ request }) => {\n  const res = await request.get('/api/users/1');\n  expect(res.ok()).toBeTruthy();\n  expect(await res.json()).toEqual(\n    expect.objectContaining({ id: 1, name: expect.any(String) }),\n  );\n});",
+    "tags": [
+      "contract-testing",
+      "api",
+      "integration-tests"
+    ],
+    "sources": [
+      "https://playwright.dev/docs/api-testing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-error-states-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "How do you test error states in the UI, such as a failed request or a component that throws?",
+    "keyPoints": [
+      "Cause the failure at the boundary: return a 500 or a network error from the mocked network layer, for example a request handler override, or page.route() with route.fulfill({ status: 500 }) or route.abort() in Playwright",
+      "Assert what the user sees: an error message (often role=\"alert\"), a retry button that works, form input that is kept, and no endless spinner",
+      "Cover the different failures: validation errors (400 or 422), 401 that sends the user to login, not found, timeouts and offline",
+      "For error boundaries, render a child that throws and check the fallback. Silence the expected console.error with vi.spyOn(console, 'error').mockImplementation(() => {}) and restore it afterwards",
+      "Test recovery too: after a successful retry the error disappears and the data shows"
+    ],
+    "code": "test('shows an error when orders fail to load', async ({ page }) => {\n  await page.route('**/api/orders', (route) => route.fulfill({ status: 500 }));\n  await page.goto('/orders');\n\n  await expect(page.getByRole('alert')).toContainText(/could not load/i);\n  await expect(page.getByRole('button', { name: /try again/i })).toBeVisible();\n});",
+    "tags": [
+      "error-handling",
+      "network-mocking",
+      "error-boundaries"
+    ],
+    "sources": [
+      "https://playwright.dev/docs/mock",
+      "https://react.dev/reference/react/Component"
+    ],
+    "needsReview": false
   }
 ]

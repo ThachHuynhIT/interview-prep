@@ -45,11 +45,39 @@ export function QuestionMeta({ q }: { q: Question }) {
   )
 }
 
+export function StarButton({ starred, onToggle }: { starred: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={starred}
+      aria-label={starred ? 'Bỏ đánh dấu câu này' : 'Đánh dấu câu này để ôn lại'}
+      title={starred ? 'Bỏ đánh dấu' : 'Đánh dấu để ôn lại'}
+      className={`-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-xl hover:bg-surface-2 ${starred ? 'text-warn' : 'text-muted'}`}
+    >
+      <span aria-hidden>{starred ? '★' : '☆'}</span>
+    </button>
+  )
+}
+
 /** A question in the bank: the key points are hidden until opened, so it can be used for self-testing. */
-export function QuestionCard({ q, onTag }: { q: Question; onTag?: (tag: string) => void }) {
+export function QuestionCard({
+  q,
+  onTag,
+  starred,
+  onStar,
+}: {
+  q: Question
+  onTag?: (tag: string) => void
+  starred?: boolean
+  onStar?: () => void
+}) {
   return (
     <article className="rounded-xl border border-border bg-surface p-4">
-      <QuestionMeta q={q} />
+      <div className="flex items-start justify-between gap-2">
+        <QuestionMeta q={q} />
+        {onStar && <StarButton starred={!!starred} onToggle={onStar} />}
+      </div>
       <h2 className="mt-2 text-[17px] font-medium leading-snug">{q.question}</h2>
       <details className="group mt-3">
         <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-[15px] font-medium text-accent [&::-webkit-details-marker]:hidden">

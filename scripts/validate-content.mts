@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { findDuplicateIds, validateFile, type ContentIssue } from '../src/lib/validateContent.ts'
 
 // Kept in sync with src/lib/topics.ts by src/lib/__tests__/content.test.ts.
-const TOPICS = ['javascript', 'typescript', 'react', 'nextjs', 'css', 'browser-network', 'performance', 'testing', 'accessibility', 'security', 'realtime', 'system-design', 'threejs', 'behavioral']
+const TOPICS = ['javascript', 'typescript', 'react', 'nextjs', 'css', 'browser-network', 'performance', 'testing', 'accessibility', 'security', 'realtime', 'html', 'web-apis', 'state-management', 'tooling', 'system-design', 'threejs', 'behavioral']
 const LEVELS = ['junior', 'mid', 'senior']
 
 const dir = join(import.meta.dirname, '..', 'content')

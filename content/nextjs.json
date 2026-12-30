@@ -236,5 +236,199 @@
       "https://nextjs.org/docs/app/api-reference/components/font"
     ],
     "needsReview": false
+  },
+  {
+    "id": "nextjs-loading-error-files-01",
+    "topic": "nextjs",
+    "level": "junior",
+    "question": "How do loading.tsx and error.tsx work in the Next.js App Router, and what do they not cover?",
+    "keyPoints": [
+      "loading.tsx wraps the segment's page and nested children in a React Suspense boundary. It shows an instant fallback such as a skeleton while the content streams in, and shared layouts stay interactive",
+      "error.tsx wraps the segment in a React error boundary. It must be a Client Component and receives the thrown error plus retry(), which re-fetches and re-renders the segment (retry is stable since Next.js 16.3). reset() only clears the error state without re-fetching",
+      "Neither file wraps the layout.tsx or template.tsx of the same segment. Put error.tsx in the parent segment, and use global-error.tsx (which must render its own <html> and <body>) for errors in the root layout",
+      "In production, errors from Server Components reach the client with a generic message and a digest, so secrets do not leak. Match the digest to the server logs",
+      "If a layout reads uncached runtime data such as cookies() or headers(), loading.tsx cannot show a fallback for it. Move that data fetching into the page or wrap it in its own <Suspense>"
+    ],
+    "code": "'use client'; // error boundaries must be Client Components\n\nexport default function Error({ error, retry }: { error: unknown; retry: () => void }) {\n  return (\n    <div role=\"alert\">\n      <p>Something went wrong.</p>\n      <button onClick={() => retry()}>Try again</button>\n    </div>\n  );\n}",
+    "tags": [
+      "app-router",
+      "loading-ui",
+      "error-handling",
+      "suspense"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/loading",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/error"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-advanced-routing-01",
+    "topic": "nextjs",
+    "level": "senior",
+    "question": "What are route groups, parallel routes and intercepting routes in the Next.js App Router, and how would you combine them to build a modal with its own URL?",
+    "keyPoints": [
+      "Route groups: a folder named (group) organizes routes and can give a subset of them their own layout, or define multiple root layouts, without changing the URL. Navigating between different root layouts causes a full page load",
+      "Parallel routes: @slot folders are passed as props to the parent layout and render side by side, for example dashboard panels. Slots do not affect the URL",
+      "After a hard navigation Next.js cannot recover an unmatched slot's state, so a named slot that can be unmatched needs a default.tsx (the build fails without it). Return null or call notFound() there",
+      "Intercepting routes use (.), (..), (..)(..) and (...) to load a route inside the current layout during client-side navigation. A refresh or a shared link renders the full page instead. Matching is based on route segments, not folders, so @slot folders do not count",
+      "Modal pattern: an @modal slot with an intercepted (.)photo/[id] route shows the photo as a modal over the feed, while /photo/[id] still works as a standalone page. Closing the modal is router.back()",
+      "Every slot renders on the server even if the layout chooses not to show it, so check authorization inside each slot"
+    ],
+    "tags": [
+      "app-router",
+      "route-groups",
+      "parallel-routes",
+      "intercepting-routes",
+      "modals"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-generate-static-params-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "What does generateStaticParams do in Next.js, and what happens to paths it does not return?",
+    "keyPoints": [
+      "Exported next to a dynamic segment, it runs at build time and returns an array of params objects. Next.js prerenders one route per object. It replaces getStaticPaths from the Pages Router",
+      "It works in pages, layouts and Route Handlers. With nested dynamic segments, the child generateStaticParams runs once for each params object the parent returns",
+      "Without Cache Components, the dynamicParams option controls unknown paths: true (the default) renders them on demand at request time, false returns a 404",
+      "Returning an empty array prerenders nothing at build time, and each path is rendered when first visited. With Cache Components enabled it must return at least one param, or the build fails",
+      "A common approach is to prerender the most visited subset to keep builds fast and render the rest on demand. A static export needs every path returned up front"
+    ],
+    "code": "export async function generateStaticParams() {\n  const posts: { slug: string }[] = await fetch('https://example.com/api/posts').then((r) => r.json());\n  return posts.map((post) => ({ slug: post.slug }));\n}\n\nexport const dynamicParams = false; // unknown slugs return 404",
+    "tags": [
+      "generate-static-params",
+      "static-generation",
+      "dynamic-routes"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/functions/generate-static-params",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-dynamic-segments-01",
+    "topic": "nextjs",
+    "level": "junior",
+    "question": "How do dynamic route segments work in the Next.js App Router, including catch-all and optional catch-all segments?",
+    "keyPoints": [
+      "Wrap a folder name in square brackets: app/blog/[slug]/page.tsx matches /blog/a and receives { slug: 'a' } as params",
+      "[...slug] catches all following segments as an array (/shop/a/b gives { slug: ['a', 'b'] }). [[...slug]] also matches /shop itself, with slug undefined",
+      "Since Next.js 15 params is a Promise: await it in a Server Component, or unwrap it with React's use() in a Client Component page. The useParams hook works anywhere in the client tree",
+      "Values are typed as string, string[] or undefined because users can type any URL. Validate them and call notFound() for invalid values. The PageProps<'/blog/[slug]'> helper types params for you",
+      "Combine dynamic segments with generateStaticParams to prerender known values at build time"
+    ],
+    "code": "import { notFound } from 'next/navigation';\n\nexport default async function Page({ params }: PageProps<'/blog/[slug]'>) {\n  const { slug } = await params;\n  const post = await getPost(slug);\n  if (!post) notFound();\n  return <h1>{post.title}</h1>;\n}",
+    "tags": [
+      "dynamic-routes",
+      "routing",
+      "params"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-environment-variables-01",
+    "topic": "nextjs",
+    "level": "junior",
+    "question": "How do environment variables work in Next.js, and what does the NEXT_PUBLIC_ prefix actually do?",
+    "keyPoints": [
+      "Next.js loads .env files into process.env. By default these variables are only available on the server",
+      "Variables prefixed with NEXT_PUBLIC_ are inlined into the client JavaScript bundle at next build time: every process.env.NEXT_PUBLIC_X reference is replaced with the literal value",
+      "Because they are frozen at build time, changing them later has no effect, for example when one Docker image is promoted across environments. Read runtime values on the server during dynamic rendering, or serve them from your own API",
+      "Dynamic lookups such as process.env[name], or reading from a copied object like const env = process.env, are not inlined",
+      "Anyone can read NEXT_PUBLIC_ values in the bundle, so never put secrets there. Load order is process.env, .env.$(NODE_ENV).local, .env.local (skipped when NODE_ENV is test), .env.$(NODE_ENV), then .env. Keep .env*.local files out of git"
+    ],
+    "tags": [
+      "environment-variables",
+      "configuration",
+      "security"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/guides/environment-variables"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-link-prefetching-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "How does prefetching with next/link work, and when would you change the default behaviour?",
+    "keyPoints": [
+      "<Link> extends <a> with client-side navigation, and prefetches the linked route in the background when the link enters the viewport. Prefetching only happens in production builds",
+      "By default, static routes are prefetched in full, including their data. For dynamic routes, only the part down to the nearest loading.js boundary is prefetched, so the loading UI can appear instantly",
+      "prefetch={true} prefetches the full route even when it is dynamic. prefetch={false} turns prefetching off both on viewport entry and on hover, which can save bandwidth and server work for long lists of links",
+      "router.prefetch() from useRouter prefetches a route in code, for example the likely next step of a flow",
+      "Do not point <Link> at a Route Handler with side effects, such as logout: prefetching can call the handler before the user clicks. Use a form or a plain <a> instead"
+    ],
+    "tags": [
+      "next-link",
+      "prefetching",
+      "navigation",
+      "performance"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/components/link",
+      "https://nextjs.org/docs/app/getting-started/linking-and-navigating"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-redirect-not-found-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "How do redirect(), permanentRedirect() and notFound() work in the Next.js App Router, and what are the common pitfalls?",
+    "keyPoints": [
+      "redirect(path) works while rendering Server and Client Components, and in Route Handlers and Server Functions. It sends a 307 by default (a 303 for progressive-enhancement form submissions from a Server Action). permanentRedirect sends a 308",
+      "Both work by throwing a special error, so call them outside try/catch blocks. They are typed as never, so you do not need to write return before them",
+      "In Client Component event handlers use router.push instead. To redirect before rendering, use redirects in next.config.js or Proxy",
+      "notFound() throws to render the nearest not-found.tsx and adds a robots noindex meta tag. Use it when the requested resource does not exist, for example an unknown slug",
+      "Once a response has started streaming, the status is already 200 and redirects or not-found are applied on the client. Run these checks before any loading.js or Suspense fallback starts streaming if you need a real 404 or 307 status"
+    ],
+    "code": "import { notFound, redirect } from 'next/navigation';\n\nexport default async function Page({ params }: PageProps<'/teams/[id]'>) {\n  const { id } = await params;\n  const session = await getSession();\n  if (!session) redirect('/login');\n  const team = await getTeam(id);\n  if (!team) notFound();\n  return <h1>{team.name}</h1>;\n}",
+    "tags": [
+      "redirect",
+      "not-found",
+      "routing",
+      "status-codes"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/functions/redirect",
+      "https://nextjs.org/docs/app/api-reference/functions/not-found"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-static-export-deploy-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "Walk me through deploying a Next.js static export to a static host such as GitHub Pages. Which config options matter?",
+    "keyPoints": [
+      "Set output: 'export' in next.config. next build then writes the HTML, CSS and JS to out/ (distDir can change the folder), which you can upload to any static host or CDN",
+      "For a site served under a sub-path, such as a GitHub Pages project site at /repo-name/, set basePath. next/link applies it automatically, but next/image src values and other hard-coded asset paths need the prefix added",
+      "trailingSlash: true emits /about/index.html instead of /about.html, which suits hosts that serve index.html for folder URLs without custom rewrite rules",
+      "next/image's default optimization loader needs a server, so set images.unoptimized or use a custom loader. The build also writes out/404.html, which hosts such as GitHub Pages can serve for unknown URLs",
+      "On GitHub Pages, deploy with a GitHub Actions workflow that uploads out/, or add an empty .nojekyll file when publishing from a branch so Jekyll does not drop the _next folder"
+    ],
+    "code": "// next.config.ts\nimport type { NextConfig } from 'next';\n\nconst nextConfig: NextConfig = {\n  output: 'export',\n  basePath: '/my-repo', // GitHub Pages project site\n  trailingSlash: true,\n  images: { unoptimized: true },\n};\n\nexport default nextConfig;",
+    "tags": [
+      "static-export",
+      "deployment",
+      "github-pages",
+      "configuration"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/guides/static-exports",
+      "https://nextjs.org/docs/app/api-reference/config/next-config-js/basePath"
+    ],
+    "needsReview": false
   }
 ]

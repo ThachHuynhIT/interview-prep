@@ -190,7 +190,7 @@
       "Fixes: move state down or lift content up as children, split contexts, use React.memo, useMemo and useCallback where profiling shows a benefit, or let the React Compiler memoize automatically",
       "Keep input responsive with useTransition or useDeferredValue so expensive updates do not block typing; the slow child must be wrapped in memo for useDeferredValue to skip re-rendering it on each keystroke",
       "Virtualize long lists and move heavy computation out of render or off the main thread",
-      "Profile a production build and confirm the improvement with numbers, not guesses"
+      "Development mode is much slower, so confirm findings on a production build (React's profiling build if you need the Profiler there) and verify the improvement with numbers, not guesses"
     ],
     "code": "const Results = memo(function Results({ query }) { /* slow list */ });\n\nfunction Search() {\n  const [query, setQuery] = useState('');\n  const deferredQuery = useDeferredValue(query);\n  return (\n    <>\n      <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      <Results query={deferredQuery} />\n    </>\n  );\n}",
     "tags": ["react", "profiling", "re-renders", "memoization"],
@@ -237,6 +237,210 @@
     "sources": [
       "https://web.dev/articles/lab-and-field-data-differences",
       "https://developer.chrome.com/docs/crux"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-ttfb-server-timing-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "What is Time to First Byte (TTFB), what does it include, and how would you find out why it is slow?",
+    "keyPoints": [
+      "TTFB is the time from the start of navigation until the first byte of the response arrives; it includes redirects, service worker startup, DNS lookup, connection and TLS setup, and the request until the first byte",
+      "web.dev's guidance: good is 0.8 seconds or less and poor is above 1.8 seconds; it is not a Core Web Vital, but it delays everything after it, including LCP",
+      "The Server-Timing response header (e.g. Server-Timing: db;dur=53, app;dur=47.2) shows backend phases in the DevTools Network timing view and through PerformanceServerTiming in JavaScript",
+      "Measure in the field with PerformanceNavigationTiming (responseStart) because real users have different networks and cache states than your machine",
+      "Fixes: cache HTML at a CDN or edge, avoid redirect chains, speed up slow database or API calls, stream the HTML so the head reaches the browser early, and use 103 Early Hints where the stack supports it"
+    ],
+    "code": "// Server response header\n// Server-Timing: db;dur=53, render;dur=120\n\nconst [nav] = performance.getEntriesByType('navigation');\nconsole.log('TTFB', nav.responseStart - nav.startTime);\nconsole.log(nav.serverTiming); // [{ name: 'db', duration: 53 }, ...]",
+    "tags": ["ttfb", "server-timing", "backend", "web-vitals"],
+    "sources": [
+      "https://web.dev/articles/ttfb",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Server-Timing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-font-loading-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "How do you load web fonts without hurting performance? Explain the font-display values.",
+    "keyPoints": [
+      "While a font downloads, text is either invisible (FOIT, flash of invisible text) or shown in a fallback font and then swapped (FOUT); font-display controls this through a block period and a swap period",
+      "block: short block period, infinite swap; swap: extremely small block period, infinite swap; fallback: extremely small block period, short swap period; optional: extremely small block period, no swap, so the browser may keep the fallback",
+      "swap is good for brand fonts that must appear; optional avoids late layout shift when the font is not essential",
+      "Use WOFF2, subset the font (unicode-range), load fewer weights or a variable font, and self-host to avoid an extra connection",
+      "Preload only the critical font file, with crossorigin, because font requests are CORS requests",
+      "Reduce the layout shift on swap by matching the fallback font metrics with size-adjust, ascent-override and descent-override; next/font in Next.js self-hosts fonts and generates an adjusted fallback font automatically (adjustFontFallback)"
+    ],
+    "code": "<link rel=\"preload\" href=\"/fonts/inter-var.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n\n<style>\n  @font-face {\n    font-family: \"Inter\";\n    src: url(\"/fonts/inter-var.woff2\") format(\"woff2\");\n    font-display: swap;\n  }\n</style>",
+    "tags": ["fonts", "font-display", "cls", "preload"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-display",
+      "https://web.dev/articles/font-best-practices"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-third-party-scripts-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "Analytics, chat widgets, A/B testing and ad scripts are slowing the site down. How do you measure their impact and keep them under control?",
+    "keyPoints": [
+      "Measure first: the DevTools Performance panel and Lighthouse's third-party reporting shows main-thread time and bytes per third party; request blocking in DevTools shows the page with a script removed",
+      "Remove scripts nobody uses, and load the rest with async or defer so they do not block parsing",
+      "Delay non-critical widgets until user interaction or idle time, and use a facade (a static preview, e.g. for a video embed or chat button) that loads the real widget on click",
+      "Use preconnect or dns-prefetch for the few critical third-party origins, and consider self-hosting a script if its server is slow, keeping in mind it then needs updating",
+      "A/B testing scripts that hide the page until they run directly delay rendering and LCP; prefer server-side experiments where possible",
+      "Put governance in place: a performance budget for third-party code, an owner for each tag, review of tag manager changes, and field monitoring of their effect on Core Web Vitals"
+    ],
+    "tags": ["third-party", "scripts", "facades", "governance"],
+    "sources": [
+      "https://web.dev/articles/optimizing-content-efficiency-loading-third-party-javascript",
+      "https://developer.chrome.com/docs/lighthouse/performance/third-party-facades"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-spa-memory-leak-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "Users say your React SPA gets slower the longer a tab stays open. How do you confirm a memory leak and track it down?",
+    "keyPoints": [
+      "Confirm it: watch the JS heap size and DOM node count (DevTools Performance monitor or a recording with memory enabled) while repeating one flow, such as opening and closing a page; memory that keeps climbing after garbage collection points to a leak",
+      "Take a heap snapshot, repeat the action several times, take another, and use the Comparison view to see which object types keep growing",
+      "Filter for detached DOM nodes: elements removed from the page but still referenced from JavaScript, often through a closure, a cache or a third-party library instance",
+      "Follow the Retainers path to find the reference that keeps an object alive, then fix the owner",
+      "Common SPA causes: effects that subscribe to window events, sockets or stores without a cleanup function, intervals that are never cleared, chart or map instances that are not destroyed on unmount, and module-level caches that grow forever",
+      "The Memory panel's Allocations on timeline recording shows which allocations made during an action are still alive afterwards, pointing to the code that created them"
+    ],
+    "tags": ["memory-leaks", "devtools", "heap-snapshot", "react"],
+    "sources": [
+      "https://developer.chrome.com/docs/devtools/memory-problems",
+      "https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-expensive-input-handlers-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "A search box filters a large list and calls an API on every keystroke, and typing feels laggy. How do you fix it?",
+    "keyPoints": [
+      "Keep updating the input value itself urgent and cheap; the slow part is usually the expensive re-render, the network calls, or both",
+      "Debounce the API request so it fires only after the user pauses typing, instead of on every key",
+      "Cancel outdated requests with AbortController (or ignore stale responses) so a slow earlier response cannot overwrite newer results",
+      "For an expensive client-side render, use useDeferredValue or useTransition so React can interrupt it for keystrokes, and memoize the filtered result and list rows",
+      "If the list is huge, virtualize it; if the filtering itself is CPU-heavy, move it to a Web Worker",
+      "Verify with the DevTools Performance panel and INP, and mark scroll and touch listeners as passive so they never block scrolling"
+    ],
+    "code": "useEffect(() => {\n  const controller = new AbortController();\n  const id = setTimeout(() => {\n    fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })\n      .then((r) => r.json())\n      .then(setResults)\n      .catch((e) => { if (e.name !== 'AbortError') throw e; });\n  }, 300);\n  return () => { clearTimeout(id); controller.abort(); };\n}, [query]);",
+    "tags": ["debounce", "inp", "abortcontroller", "react"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "https://react.dev/reference/react/useDeferredValue"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-web-workers-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "When would you move work to a Web Worker, and what are the costs and limitations?",
+    "keyPoints": [
+      "A worker runs JavaScript on a separate thread, so CPU-heavy work (parsing large files, image processing, search indexing, complex calculations) does not block input and rendering on the main thread",
+      "Workers have no DOM access; they communicate with the page through postMessage and message events",
+      "Messages are copied with the structured clone algorithm, which is expensive for large data; transfer ArrayBuffers (transferable objects) to move ownership without copying",
+      "Creating a worker and sending messages has overhead, so small or quick tasks are faster on the main thread; measure before and after",
+      "Module workers (new Worker(url, { type: 'module' })) let workers use import, and bundlers recognize new URL('./worker.js', import.meta.url)",
+      "OffscreenCanvas lets a worker draw to a canvas, useful for charts or visualizations"
+    ],
+    "code": "// main.js\nconst worker = new Worker(new URL('./parse.worker.js', import.meta.url), { type: 'module' });\nworker.postMessage(buffer, [buffer]); // transfer, do not copy\nworker.onmessage = (e) => render(e.data);\n\n// parse.worker.js\nself.onmessage = (e) => {\n  self.postMessage(parseCsv(new TextDecoder().decode(e.data)));\n};",
+    "tags": ["web-workers", "main-thread", "concurrency"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-route-splitting-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "How do you implement route-based code splitting with React.lazy in a client-rendered React app, and how do you keep navigation from feeling slower?",
+    "keyPoints": [
+      "Wrap each route's page in lazy(() => import('./pages/Settings')); the imported module must have a default export",
+      "Declare lazy components at the top level of a module, never inside another component, otherwise their state resets on every re-render",
+      "Place a <Suspense> boundary around the routed content (inside the layout) so the header and navigation stay visible while a chunk loads",
+      "Start loading likely-next routes early, e.g. call the import() on link hover or focus, so the chunk is ready when the user clicks",
+      "Wrap navigation in startTransition so React keeps showing the current page instead of replacing it with the fallback",
+      "Add an error boundary for chunk load failures, which happen when users still run an old version after a deploy removed old chunks; offer a reload"
+    ],
+    "code": "import { lazy, Suspense } from 'react';\nimport { Routes, Route, Link } from 'react-router-dom';\n\nconst Settings = lazy(() => import('./pages/Settings'));\n\nexport function App() {\n  return (\n    <Layout>\n      <Link to=\"/settings\" onMouseEnter={() => import('./pages/Settings')}>Settings</Link>\n      <Suspense fallback={<PageSpinner />}>\n        <Routes><Route path=\"/settings\" element={<Settings />} /></Routes>\n      </Suspense>\n    </Layout>\n  );\n}",
+    "tags": ["code-splitting", "react-lazy", "suspense", "routing"],
+    "sources": [
+      "https://react.dev/reference/react/lazy",
+      "https://react.dev/reference/react/Suspense"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-http-compression-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "How does HTTP compression work, and which files should you compress?",
+    "keyPoints": [
+      "The browser lists the encodings it supports in the Accept-Encoding request header; the server picks one and labels the response with Content-Encoding (e.g. gzip, br for Brotli, zstd)",
+      "Brotli usually produces smaller text files than gzip; gzip is the universal fallback",
+      "Compress text resources: HTML, CSS, JavaScript, JSON and SVG; do not recompress already compressed formats such as JPEG, PNG, WebP, video or WOFF2",
+      "Static assets can be precompressed at build time at the highest level, while dynamic responses are compressed on the fly at a faster level",
+      "The server must send Vary: Accept-Encoding so caches and CDNs keep the right version for each client",
+      "Check it in the DevTools Network panel by comparing transferred size with resource size and looking at the content-encoding header"
+    ],
+    "tags": ["compression", "brotli", "gzip", "http"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Encoding"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-budgets-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "What is a performance budget, how would you set one, and how do you enforce it?",
+    "keyPoints": [
+      "A performance budget is a set of limits the team agrees not to exceed, so performance is checked continuously instead of fixed once",
+      "Quantity-based budgets limit things like JavaScript size, image weight or number of requests; milestone timings and user-centric metrics limit LCP, INP or CLS; rule-based budgets use scores such as Lighthouse",
+      "Base the numbers on your current baseline, competitors and target devices and networks, and state whether sizes are compressed or not",
+      "Enforce them in CI: fail or warn the pull request when the bundle size check or Lighthouse CI budget is exceeded",
+      "Size budgets are best early in a project, while user-centric metrics from field data show whether users actually benefit",
+      "When a budget is exceeded, the team decides to optimize, remove something, or consciously raise the budget"
+    ],
+    "tags": ["performance-budget", "ci", "lighthouse", "bundle-size"],
+    "sources": [
+      "https://web.dev/articles/performance-budgets-101"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-performance-observer-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "How would you collect real-user performance data with PerformanceObserver and the Performance APIs?",
+    "keyPoints": [
+      "PerformanceObserver receives performance entries as the browser records them, for entry types such as largest-contentful-paint, layout-shift, event, longtask, long-animation-frame, resource, navigation and paint",
+      "Call observe({ type, buffered: true }) so you also get entries recorded before your script loaded; PerformanceObserver.supportedEntryTypes tells you what the browser supports",
+      "Add your own measurements with performance.mark() and performance.measure(), e.g. time from click to data rendered; these appear as mark and measure entries",
+      "Send data with navigator.sendBeacon (or fetch with keepalive) when the page becomes hidden (visibilitychange), since unload events are unreliable",
+      "Computing Core Web Vitals correctly has many edge cases (back/forward cache restores, background tabs, final LCP on input), so the web-vitals library is usually the better choice",
+      "Report percentiles (e.g. p75) and include attribution such as the element or interaction responsible"
+    ],
+    "code": "const observer = new PerformanceObserver((list) => {\n  for (const entry of list.getEntries()) {\n    queue.push({ type: entry.entryType, start: entry.startTime, duration: entry.duration });\n  }\n});\nobserver.observe({ type: 'long-animation-frame', buffered: true });\n\ndocument.addEventListener('visibilitychange', () => {\n  if (document.visibilityState === 'hidden') {\n    navigator.sendBeacon('/rum', JSON.stringify(queue));\n    queue.length = 0;\n  }\n});",
+    "tags": ["rum", "performance-observer", "web-vitals", "monitoring"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver",
+      "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver/observe"
     ],
     "needsReview": false
   }

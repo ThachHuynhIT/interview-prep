@@ -2,13 +2,14 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { CardsIcon, GearIcon, HomeIcon, ListIcon } from './icons'
+import { CardsIcon, ChartIcon, GearIcon, HomeIcon, ListIcon } from './icons'
 import { ThemeToggle } from './ThemeToggle'
 
 const NAV = [
   { href: '/', label: 'Tổng quan', Icon: HomeIcon },
   { href: '/questions/', label: 'Câu hỏi', Icon: ListIcon },
   { href: '/flashcards/', label: 'Flashcard', Icon: CardsIcon },
+  { href: '/progress/', label: 'Tiến độ', Icon: ChartIcon },
   { href: '/settings/', label: 'Cài đặt', Icon: GearIcon },
 ]
 
@@ -55,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <nav aria-label="Điều hướng chính" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-5">
           {NAV.map(({ href, label, Icon }) => {
             const active = isActive(pathname, href)
             return (

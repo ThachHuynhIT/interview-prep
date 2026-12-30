@@ -12,7 +12,14 @@
       "Lit materials such as MeshStandardMaterial need lights; MeshBasicMaterial ignores lighting"
     ],
     "code": "const scene = new THREE.Scene();\nconst camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 100);\ncamera.position.z = 3;\nconst renderer = new THREE.WebGLRenderer({ antialias: true });\nrenderer.setSize(innerWidth, innerHeight);\ndocument.body.appendChild(renderer.domElement);\n\nconst mesh = new THREE.Mesh(\n  new THREE.BoxGeometry(1, 1, 1),\n  new THREE.MeshBasicMaterial({ color: 0x44aa88 })\n);\nscene.add(mesh);\nrenderer.render(scene, camera);",
-    "tags": ["scene", "camera", "renderer", "mesh", "geometry", "material"],
+    "tags": [
+      "scene",
+      "camera",
+      "renderer",
+      "mesh",
+      "geometry",
+      "material"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/fundamentals"
     ],
@@ -31,7 +38,11 @@
       "Keep per-frame work small: no object allocation or heavy computation inside the loop"
     ],
     "code": "let last = performance.now();\nrenderer.setAnimationLoop((time) => {\n  const dt = (time - last) / 1000; // seconds since last frame\n  last = time;\n  mesh.rotation.y += dt * 0.5;\n  renderer.render(scene, camera);\n});",
-    "tags": ["render-loop", "request-animation-frame", "animation"],
+    "tags": [
+      "render-loop",
+      "request-animation-frame",
+      "animation"
+    ],
     "sources": [
       "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
       "https://threejs.org/manual/#en/rendering-on-demand"
@@ -50,7 +61,12 @@
       "For static scenes, bake lighting and shadows into textures (lightmaps / AO maps) or disable shadowMap.autoUpdate and update only when something moves",
       "Ambient, hemisphere lights and environment maps are cheap ways to get fill lighting"
     ],
-    "tags": ["lights", "shadows", "performance", "materials"],
+    "tags": [
+      "lights",
+      "shadows",
+      "performance",
+      "materials"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/shadows",
       "https://threejs.org/manual/#en/lights"
@@ -70,7 +86,12 @@
       "Trade-offs: an InstancedMesh is frustum-culled as a single object, and after updates you must set instanceMatrix.needsUpdate = true"
     ],
     "code": "const mesh = new THREE.InstancedMesh(geometry, material, count);\nconst m = new THREE.Matrix4();\nfor (let i = 0; i < count; i++) {\n  m.setPosition(Math.random() * 50, 0, Math.random() * 50);\n  mesh.setMatrixAt(i, m);\n}\nmesh.instanceMatrix.needsUpdate = true;\nscene.add(mesh);",
-    "tags": ["draw-calls", "instanced-mesh", "performance", "batching"],
+    "tags": [
+      "draw-calls",
+      "instanced-mesh",
+      "performance",
+      "batching"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/optimize-lots-of-objects"
     ],
@@ -89,7 +110,12 @@
       "In SPAs, dispose in the component unmount / cleanup and also remove event listeners and stop the animation loop"
     ],
     "code": "function disposeObject(root) {\n  root.traverse((obj) => {\n    if (!obj.isMesh) return;\n    obj.geometry.dispose();\n    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];\n    for (const mat of mats) {\n      for (const v of Object.values(mat)) if (v?.isTexture) v.dispose();\n      mat.dispose();\n    }\n  });\n  root.removeFromParent();\n}",
-    "tags": ["memory", "dispose", "gpu-resources", "cleanup"],
+    "tags": [
+      "memory",
+      "dispose",
+      "gpu-resources",
+      "cleanup"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/how-to-dispose-of-objects"
     ],
@@ -108,7 +134,11 @@
       "Throttle hover raycasts (for example once per frame) rather than on every pointermove event"
     ],
     "code": "const raycaster = new THREE.Raycaster();\nconst pointer = new THREE.Vector2();\ncanvas.addEventListener('pointerdown', (e) => {\n  const r = canvas.getBoundingClientRect();\n  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;\n  pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;\n  raycaster.setFromCamera(pointer, camera);\n  const [hit] = raycaster.intersectObjects(pickables, false);\n  if (hit) select(hit.object);\n});",
-    "tags": ["raycasting", "picking", "interaction"],
+    "tags": [
+      "raycasting",
+      "picking",
+      "interaction"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/picking"
     ],
@@ -126,7 +156,12 @@
       "getWorldPosition / getWorldQuaternion update the world matrix themselves; localToWorld, worldToLocal and reading matrixWorld directly use the stored value, so call updateMatrixWorld() first if transforms changed since the last render",
       "parent.attach(child) keeps the child's world transform when re-parenting, while add() keeps its local values; use quaternions to avoid gimbal lock with Euler angles"
     ],
-    "tags": ["transforms", "scene-graph", "coordinates", "matrices"],
+    "tags": [
+      "transforms",
+      "scene-graph",
+      "coordinates",
+      "matrices"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/scenegraph"
     ],
@@ -145,7 +180,12 @@
       "Show progress with a LoadingManager, handle load errors, and dispose of the model when removing it"
     ],
     "code": "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';\n\nconst loader = new GLTFLoader();\nconst gltf = await loader.loadAsync('/models/robot.glb');\nscene.add(gltf.scene);",
-    "tags": ["gltf", "loaders", "assets", "animation"],
+    "tags": [
+      "gltf",
+      "loaders",
+      "assets",
+      "animation"
+    ],
     "sources": [
       "https://threejs.org/manual/#en/load-gltf"
     ],
@@ -163,7 +203,12 @@
       "Existing custom GLSL ShaderMaterial code does not run unchanged on WebGPURenderer, so migration cost depends on how much custom shader code you have",
       "Check browser support for your audience and keep a WebGL path; switch for concrete gains such as compute or draw-call-heavy scenes"
     ],
-    "tags": ["webgpu", "webgl", "rendering", "shaders"],
+    "tags": [
+      "webgpu",
+      "webgl",
+      "rendering",
+      "shaders"
+    ],
     "sources": [
       "https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API",
       "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
@@ -182,8 +227,266 @@
       "Use frameloop=\"demand\" with invalidate() for mostly static scenes to render only when something changes",
       "Cons: an extra abstraction and reconciliation cost for very large dynamic scenes, and you still need solid Three.js knowledge to debug and optimize"
     ],
-    "tags": ["react-three-fiber", "react", "trade-offs", "performance"],
+    "tags": [
+      "react-three-fiber",
+      "react",
+      "trade-offs",
+      "performance"
+    ],
     "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "three-cameras-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "What is the difference between PerspectiveCamera and OrthographicCamera in Three.js, and when would you use each?",
+    "keyPoints": [
+      "PerspectiveCamera(fov, aspect, near, far) mimics the human eye: objects get smaller with distance; fov is the vertical field of view in degrees",
+      "OrthographicCamera(left, right, top, bottom, near, far) keeps object size constant regardless of distance; good for 2D scenes, UI, isometric views, CAD-style tools",
+      "To zoom an orthographic camera, change camera.zoom (moving it closer does not change size); after changing camera properties call updateProjectionMatrix()",
+      "On resize, update aspect for a perspective camera or the left/right/top/bottom planes for an orthographic one, then updateProjectionMatrix()",
+      "Keep near as large and far as small as the scene allows: a large far/near ratio reduces depth precision and causes z-fighting (logarithmicDepthBuffer is one fix)"
+    ],
+    "code": "function onResize() {\n  const w = innerWidth, h = innerHeight;\n  renderer.setSize(w, h);\n  // perspective camera\n  camera.aspect = w / h;\n  camera.updateProjectionMatrix();\n  // orthographic camera with a fixed view height of 10 units\n  const halfH = 5, halfW = halfH * (w / h);\n  ortho.left = -halfW; ortho.right = halfW;\n  ortho.top = halfH; ortho.bottom = -halfH;\n  ortho.updateProjectionMatrix();\n}",
+    "tags": [
+      "camera",
+      "perspective",
+      "orthographic",
+      "projection",
+      "z-fighting"
+    ],
+    "sources": [
+      "https://threejs.org/manual/#en/cameras",
+      "https://threejs.org/docs/pages/OrthographicCamera.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-orbit-controls-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "How do you use OrbitControls in Three.js, and what are the common pitfalls?",
+    "keyPoints": [
+      "It is an addon: import { OrbitControls } from 'three/addons/controls/OrbitControls.js' and create it with the camera and renderer.domElement",
+      "The camera orbits around controls.target; left mouse rotates, wheel or pinch zooms, right mouse or two fingers pans",
+      "Call controls.update() after changing the camera transform manually, and every frame when enableDamping or autoRotate is true",
+      "Limit movement with minDistance / maxDistance, minPolarAngle / maxPolarAngle (for example to stop the camera going under the floor) and enablePan / enableZoom",
+      "For render-on-demand apps, listen to the controls' change event and render then; call controls.dispose() on teardown to remove its event listeners"
+    ],
+    "code": "import { OrbitControls } from 'three/addons/controls/OrbitControls.js';\n\nconst controls = new OrbitControls(camera, renderer.domElement);\ncontrols.target.set(0, 1, 0);\ncontrols.enableDamping = true;\ncontrols.maxPolarAngle = Math.PI / 2; // stay above the ground\n\nrenderer.setAnimationLoop(() => {\n  controls.update(); // required because damping is on\n  renderer.render(scene, camera);\n});",
+    "tags": [
+      "orbit-controls",
+      "camera",
+      "controls",
+      "addons"
+    ],
+    "sources": [
+      "https://threejs.org/docs/pages/OrbitControls.html",
+      "https://threejs.org/manual/#en/rendering-on-demand"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-materials-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "Compare MeshBasicMaterial, MeshStandardMaterial and MeshPhysicalMaterial. How do you choose?",
+    "keyPoints": [
+      "MeshBasicMaterial is unlit: it ignores lights and shows flat color or texture; cheapest, good for UI, helpers or pre-baked lighting",
+      "MeshStandardMaterial is physically based (PBR) using metalness and roughness; it needs lights and looks best with an environment map (scene.environment), especially for metals",
+      "MeshPhysicalMaterial extends Standard with advanced features such as clearcoat, transmission (glass), sheen, iridescence and anisotropy, at a higher shading cost",
+      "In between, Lambert and Phong are cheaper lit materials, useful on low-end devices",
+      "Choose the simplest material that achieves the look, and reuse material instances across meshes to save memory; materials with the same settings already share one compiled shader program"
+    ],
+    "tags": [
+      "materials",
+      "pbr",
+      "lighting",
+      "performance"
+    ],
+    "sources": [
+      "https://threejs.org/manual/#en/materials",
+      "https://threejs.org/docs/pages/MeshPhysicalMaterial.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-textures-color-space-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "Your textures look washed out or too dark in Three.js. How do textures and color spaces work, and how do you fix it?",
+    "keyPoints": [
+      "Three.js lights and blends in a linear working color space (Linear-sRGB), while the canvas output is sRGB (renderer.outputColorSpace)",
+      "Color textures such as .map and .emissiveMap from PNG or JPEG must be marked texture.colorSpace = THREE.SRGBColorSpace so they are converted correctly",
+      "Data textures (normal, roughness, metalness, AO maps) are not colors and keep the default NoColorSpace",
+      "GLTFLoader sets texture color spaces for you; manually loaded textures (TextureLoader) need it set by hand; with post-processing, add OutputPass so the final color space conversion still happens",
+      "Texture cost: GPU memory depends on pixel dimensions, not file size; use mipmaps, anisotropic filtering for oblique views, sensible resolutions and compressed GPU formats (KTX2) for large scenes"
+    ],
+    "code": "const loader = new THREE.TextureLoader();\nconst colorMap = loader.load('/textures/wood_color.jpg');\ncolorMap.colorSpace = THREE.SRGBColorSpace; // color data\nconst normalMap = loader.load('/textures/wood_normal.png'); // data: leave as is\ncolorMap.anisotropy = renderer.capabilities.getMaxAnisotropy();\n\nconst material = new THREE.MeshStandardMaterial({ map: colorMap, normalMap });",
+    "tags": [
+      "textures",
+      "color-space",
+      "srgb",
+      "color-management",
+      "gpu-memory"
+    ],
+    "sources": [
+      "https://threejs.org/manual/#en/color-management",
+      "https://threejs.org/docs/pages/Texture.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-frustum-culling-lod-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "What is frustum culling, what does Three.js do automatically, and how does level of detail (LOD) help in large scenes?",
+    "keyPoints": [
+      "Frustum culling skips objects outside the camera's view volume; Three.js does it per object by default (object.frustumCulled = true) using the geometry's bounding sphere",
+      "It is per object, so one huge merged mesh cannot be partly culled: there is a trade-off between merging for fewer draw calls and keeping objects separate for better culling",
+      "If a vertex shader, skinning or manual position updates move vertices outside the stored bounds, objects can disappear wrongly: recompute the bounding sphere or set frustumCulled = false",
+      "Three.js does not do occlusion culling for you; hidden objects behind walls are still drawn unless you handle it",
+      "THREE.LOD switches between meshes of different detail by camera distance with addLevel(object, distance, hysteresis); simplified meshes are usually prepared offline"
+    ],
+    "code": "const lod = new THREE.LOD();\nlod.addLevel(highDetailMesh, 0);\nlod.addLevel(mediumDetailMesh, 50);\nlod.addLevel(lowDetailMesh, 150);\nscene.add(lod); // updated automatically each render (lod.autoUpdate)",
+    "tags": [
+      "frustum-culling",
+      "lod",
+      "performance",
+      "bounding-volume"
+    ],
+    "sources": [
+      "https://threejs.org/docs/pages/LOD.html",
+      "https://threejs.org/docs/pages/Object3D.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-post-processing-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "How does post-processing work in Three.js, and what does it cost?",
+    "keyPoints": [
+      "Post-processing renders the scene into an off-screen render target, then runs full-screen passes (bloom, film grain, anti-aliasing, color effects) over the result",
+      "With WebGLRenderer, EffectComposer manages the pass chain: start with RenderPass, add effect passes, and call composer.render() instead of renderer.render()",
+      "OutputPass applies tone mapping and color space conversion and usually goes last; passes that need sRGB input (such as FXAA) go after it",
+      "Each full-screen pass costs fill rate and memory, which grows with resolution and pixel ratio, so keep the chain short and test on mobile",
+      "Call composer.setSize() on resize and dispose() of the composer and passes when tearing down; WebGPURenderer uses a node-based post-processing pipeline instead"
+    ],
+    "code": "import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';\nimport { RenderPass } from 'three/addons/postprocessing/RenderPass.js';\nimport { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';\nimport { OutputPass } from 'three/addons/postprocessing/OutputPass.js';\n\nconst composer = new EffectComposer(renderer);\ncomposer.addPass(new RenderPass(scene, camera));\ncomposer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1, 0.4, 0.85));\ncomposer.addPass(new OutputPass());\nrenderer.setAnimationLoop(() => composer.render());",
+    "tags": [
+      "post-processing",
+      "effect-composer",
+      "render-target",
+      "performance"
+    ],
+    "sources": [
+      "https://threejs.org/manual/#en/post-processing",
+      "https://threejs.org/docs/pages/EffectComposer.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-shaders-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "What do vertex and fragment shaders do, and how do you write a custom shader in Three.js?",
+    "keyPoints": [
+      "The vertex shader runs once per vertex and outputs the clip-space position (gl_Position); it can displace or animate geometry",
+      "The fragment shader runs for each covered pixel fragment and outputs its color; it handles texturing, lighting and procedural patterns",
+      "Data flow: attributes are per vertex, uniforms are the same for the whole draw call (time, colors, textures), varyings pass values from vertex to fragment shader and are interpolated across the triangle",
+      "ShaderMaterial injects Three.js built-ins (projectionMatrix, modelViewMatrix, position, uv); RawShaderMaterial does not; to tweak a built-in material, onBeforeCompile can patch its shader",
+      "Update uniform values each frame without recompiling; changing defines or other program-affecting settings requires recompilation (material.needsUpdate = true)"
+    ],
+    "code": "const material = new THREE.ShaderMaterial({\n  uniforms: { uTime: { value: 0 } },\n  vertexShader: `varying vec2 vUv;\n    void main() {\n      vUv = uv;\n      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n    }`,\n  fragmentShader: `uniform float uTime;\n    varying vec2 vUv;\n    void main() { gl_FragColor = vec4(vUv, 0.5 + 0.5 * sin(uTime), 1.0); }`,\n});\nrenderer.setAnimationLoop((time) => { // time in milliseconds\n  material.uniforms.uTime.value = time / 1000;\n  renderer.render(scene, camera);\n});",
+    "tags": [
+      "shaders",
+      "glsl",
+      "shader-material",
+      "uniforms",
+      "gpu"
+    ],
+    "sources": [
+      "https://threejs.org/docs/pages/ShaderMaterial.html",
+      "https://developer.mozilla.org/en-US/docs/Games/Techniques/3D_on_the_web/GLSL_Shaders"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-buffergeometry-attributes-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "How does BufferGeometry store data, and how do you create or update custom geometry efficiently?",
+    "keyPoints": [
+      "BufferGeometry keeps vertex data in typed arrays wrapped in BufferAttribute objects (position, normal, uv, color or custom), each with an itemSize such as 3 for vectors",
+      "An optional index lets triangles share vertices; without it every three consecutive positions form one triangle",
+      "After changing values in place, set attribute.needsUpdate = true; for frequent updates use setUsage(THREE.DynamicDrawUsage) and update a preallocated array instead of creating new geometry",
+      "Recompute normals (computeVertexNormals) for lighting and bounding volumes (computeBoundingSphere) so culling and raycasting stay correct after vertices move",
+      "setDrawRange renders only part of a buffer, useful for growing data such as a trail; custom attributes are readable in shaders"
+    ],
+    "code": "const count = 1000;\nconst positions = new Float32Array(count * 3);\nfor (let i = 0; i < positions.length; i++) positions[i] = (Math.random() - 0.5) * 10;\n\nconst geometry = new THREE.BufferGeometry();\ngeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));\nscene.add(new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.05 })));\n\n// later, after editing positions in place:\ngeometry.attributes.position.needsUpdate = true;\ngeometry.computeBoundingSphere();",
+    "tags": [
+      "buffer-geometry",
+      "attributes",
+      "typed-arrays",
+      "geometry"
+    ],
+    "sources": [
+      "https://threejs.org/manual/#en/custom-buffergeometry",
+      "https://threejs.org/docs/pages/BufferGeometry.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-gpu-picking-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "Raycasting becomes too slow or inaccurate with tens of thousands of pickable objects. What alternatives do you have, including GPU picking?",
+    "keyPoints": [
+      "GPU picking: render the scene off-screen with each object drawn in a unique ID color, then read back the pixel under the pointer to get the object; cost does not grow with the number of objects tested",
+      "Render only the pixel under the pointer (camera.setViewOffset) into a small render target, then read it with renderer.readRenderTargetPixels",
+      "It also handles cases raycasting gets wrong, such as transparent parts of textures or geometry displaced in a shader, if the picking material matches the visual one",
+      "Trade-offs: an extra render pass and a GPU-to-CPU readback that can stall the pipeline, so pick on click or throttle hover; it also needs separate ID materials kept in sync",
+      "CPU alternatives: one InstancedMesh (hits report instanceId), raycasting only pickable layers, or a spatial index (BVH) to avoid testing every triangle"
+    ],
+    "tags": [
+      "picking",
+      "gpu-picking",
+      "raycasting",
+      "render-target",
+      "performance"
+    ],
+    "sources": [
+      "https://threejs.org/manual/#en/picking",
+      "https://threejs.org/docs/pages/InstancedMesh.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-performance-debugging-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "A Three.js scene drops frames on some devices. How do you find out what is slow?",
+    "keyPoints": [
+      "Measure first: a Stats panel (three/addons/libs/stats.module.js) for frame time, and renderer.info for draw calls, triangles, and counts of geometries, textures and programs",
+      "Decide whether you are CPU-bound (many draw calls, heavy JavaScript per frame, garbage collection) or GPU-bound (too many pixels, expensive shaders, shadows, post-processing): lowering the resolution or pixel ratio and seeing a big gain points to the GPU",
+      "Use the browser Performance panel to find long JavaScript tasks and allocations inside the render loop; WebGL frame-capture tools can inspect individual draw calls",
+      "Watch renderer.info.memory over time: steadily growing geometry or texture counts mean missing dispose() calls; a growing program count means new shader variants are being compiled",
+      "Common fixes: cap devicePixelRatio, reduce draw calls (instancing, merging), simpler materials, fewer shadow casters, render on demand, and test on real low-end devices"
+    ],
+    "code": "import Stats from 'three/addons/libs/stats.module.js';\n\nconst stats = new Stats();\ndocument.body.appendChild(stats.dom);\nrenderer.setPixelRatio(Math.min(devicePixelRatio, 2));\n\nrenderer.setAnimationLoop(() => {\n  renderer.render(scene, camera);\n  stats.update();\n});\n// inspect occasionally, not every frame:\n// renderer.info.render.calls, renderer.info.render.triangles, renderer.info.memory",
+    "tags": [
+      "performance",
+      "profiling",
+      "renderer-info",
+      "stats",
+      "debugging"
+    ],
+    "sources": [
+      "https://threejs.org/docs/pages/WebGLRenderer.html",
+      "https://developer.chrome.com/docs/devtools/performance"
+    ],
     "needsReview": false
   }
 ]

@@ -191,13 +191,175 @@
       "Large motion such as parallax, zooming and sliding can trigger dizziness or nausea for people with vestibular disorders",
       "In CSS, wrap or override animations in @media (prefers-reduced-motion: reduce), replacing movement with fades or no animation rather than breaking functionality",
       "In JS, check window.matchMedia('(prefers-reduced-motion: reduce)') and listen for changes; animation libraries often expose a hook for it",
-      "Related: auto-playing or moving content that lasts more than 5 seconds needs a way to pause it (WCAG 2.2.2)"
+      "WCAG 2.3.3 Animation from Interactions (AAA) asks that motion triggered by interaction can be disabled; separately, auto-playing moving content that lasts more than 5 seconds needs a way to pause it (WCAG 2.2.2)"
     ],
     "code": "/* CSS */\n@media (prefers-reduced-motion: reduce) {\n  .hero { animation: none; }\n}\n\n// JavaScript\nconst mq = window.matchMedia('(prefers-reduced-motion: reduce)');\nlet reduce = mq.matches;\nmq.addEventListener('change', (e) => { reduce = e.matches; });",
     "tags": ["reduced-motion", "media-queries", "animation"],
     "sources": [
       "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion",
       "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-skip-link-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "What is a skip link, who is it for, and how do you implement one correctly?",
+    "keyPoints": [
+      "A skip link is usually the first focusable element on the page and jumps past repeated content such as the header and navigation straight to the main content",
+      "It helps keyboard and switch users who would otherwise have to tab through every navigation link on each page; it supports WCAG 2.4.1 Bypass Blocks",
+      "Implement it as a real link (<a href=\"#main\">) to an element with a matching id, such as <main id=\"main\">",
+      "It may be visually hidden until focused, but it must become visible on focus; display: none or visibility: hidden would remove it from the tab order",
+      "Add tabindex=\"-1\" to the target if focus does not reliably move there, and test that the next Tab continues from the main content",
+      "In an SPA with client-side routing, check that the router does not intercept the hash link"
+    ],
+    "code": "<a class=\"skip-link\" href=\"#main\">Skip to main content</a>\n<header>...</header>\n<main id=\"main\" tabindex=\"-1\">...</main>\n\n<style>\n  .skip-link { position: absolute; transform: translateY(-200%); }\n  .skip-link:focus { transform: none; }\n</style>",
+    "tags": ["skip-link", "keyboard", "wcag"],
+    "sources": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-roving-tabindex-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "Implement keyboard navigation for a toolbar or tab list. How does a roving tabindex work, and when would you use aria-activedescendant instead?",
+    "keyPoints": [
+      "A composite widget should be a single Tab stop: Tab moves into and out of it, and arrow keys move between its items",
+      "Roving tabindex: the active item has tabindex=\"0\" and every other item has tabindex=\"-1\"; on an arrow key, set the old item to -1, the new one to 0, and call focus() on it",
+      "Remember the last active item so Tab returns to it, and support Home and End (and wrapping, if the pattern calls for it)",
+      "aria-activedescendant keeps DOM focus on the container or input and points to the id of the active option; it suits comboboxes where focus must stay in the text field",
+      "With aria-activedescendant the browser does not scroll the active item into view, so you must do it yourself and style the active item visibly",
+      "Follow the ARIA Authoring Practices Guide keyboard model for the specific widget (tabs, menu, toolbar, grid)"
+    ],
+    "code": "function onKeyDown(e, items, index, setIndex) {\n  const last = items.length - 1;\n  const next = { ArrowRight: index === last ? 0 : index + 1,\n                 ArrowLeft: index === 0 ? last : index - 1,\n                 Home: 0, End: last }[e.key];\n  if (next === undefined) return;\n  e.preventDefault();\n  items[index].tabIndex = -1;\n  items[next].tabIndex = 0;\n  items[next].focus();\n  setIndex(next);\n}",
+    "tags": ["keyboard", "roving-tabindex", "aria-activedescendant", "composite-widgets"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-combobox-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "Design wants a fully custom select / autocomplete dropdown. How do you make it accessible?",
+    "keyPoints": [
+      "First push back: a native <select> is accessible by default and uses the platform picker on mobile; build custom only when the requirements truly need it, or use a well-tested library",
+      "ARIA combobox pattern: the input has role=\"combobox\", aria-expanded (true/false) and aria-controls pointing to the popup with role=\"listbox\", whose items have role=\"option\" and aria-selected",
+      "Keep DOM focus in the input and move the visual highlight with aria-activedescendant, which references the id of the active option",
+      "Keyboard: Down Arrow opens the list or moves to the next option, Up Arrow moves back, Enter selects, Escape closes; typing filters the options",
+      "Give the combobox a visible label, announce the number of results with a polite live region if helpful, and use aria-autocomplete to describe the filtering behavior",
+      "Test with real screen readers on desktop and mobile, since support for this pattern varies"
+    ],
+    "code": "<label for=\"city\">City</label>\n<input id=\"city\" role=\"combobox\" aria-expanded=\"true\"\n       aria-controls=\"city-list\" aria-autocomplete=\"list\"\n       aria-activedescendant=\"city-2\">\n<ul id=\"city-list\" role=\"listbox\">\n  <li id=\"city-1\" role=\"option\" aria-selected=\"false\">Hanoi</li>\n  <li id=\"city-2\" role=\"option\" aria-selected=\"true\">Hue</li>\n</ul>",
+    "tags": ["combobox", "aria", "custom-select", "keyboard"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-disclosure-expanded-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "How do you build an accessible show/hide section, such as an accordion or a dropdown menu trigger? What do aria-expanded and aria-controls do?",
+    "keyPoints": [
+      "The trigger must be a real <button>, so it is focusable and works with Enter and Space",
+      "aria-expanded=\"true\" or \"false\" goes on the button (not on the panel) and tells screen reader users whether the controlled content is open",
+      "aria-controls references the id of the panel the button shows or hides; screen readers vary in what they do with it, so it never replaces aria-expanded",
+      "Hide the closed panel with the hidden attribute or display: none so its content is also removed from the tab order and the accessibility tree",
+      "Keep the button label stable and let aria-expanded carry the state instead of changing the label text as well",
+      "For simple cases, native <details> and <summary> give disclosure behavior with no JavaScript"
+    ],
+    "code": "<button aria-expanded=\"false\" aria-controls=\"faq-1\">Shipping costs</button>\n<div id=\"faq-1\" hidden>Shipping is free over $50.</div>\n\n<script>\n  const btn = document.querySelector('[aria-controls=\"faq-1\"]');\n  const panel = document.getElementById('faq-1');\n  btn.addEventListener('click', () => {\n    const open = btn.getAttribute('aria-expanded') === 'true';\n    btn.setAttribute('aria-expanded', String(!open));\n    panel.hidden = open;\n  });\n</script>",
+    "tags": ["aria-expanded", "disclosure", "accordion"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-expanded"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-icon-button-tooltip-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "A toolbar has icon-only buttons that show a tooltip on hover. How do you make the buttons and their tooltips accessible?",
+    "keyPoints": [
+      "Each button needs an accessible name independent of the tooltip, via aria-label or visually hidden text, with the SVG icon marked aria-hidden=\"true\"",
+      "If the tooltip text is the label, reference it with aria-labelledby; if it adds extra information, reference it with aria-describedby; the tooltip element uses role=\"tooltip\"",
+      "Show the tooltip on keyboard focus as well as on hover; the title attribute alone is not shown to keyboard or most touch users",
+      "WCAG 1.4.13 Content on Hover or Focus: the tooltip must be dismissible (Escape) without moving focus, hoverable without disappearing, and stay visible until dismissed or no longer relevant",
+      "For toggle buttons such as Bold, keep the name constant and expose the state with aria-pressed",
+      "Make sure the icon has enough contrast against its background (WCAG 1.4.11 Non-text Contrast)"
+    ],
+    "code": "<button aria-describedby=\"tip-bold\" aria-pressed=\"false\">\n  <svg aria-hidden=\"true\" focusable=\"false\">...</svg>\n  <span class=\"visually-hidden\">Bold</span>\n</button>\n<div role=\"tooltip\" id=\"tip-bold\">Shortcut: Ctrl+B</div>",
+    "tags": ["icon-button", "tooltip", "accessible-name", "wcag"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
+      "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-headings-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "Why does heading structure matter for accessibility, and what rules do you follow for h1-h6?",
+    "keyPoints": [
+      "Screen reader users often navigate by headings, jumping between them or listing them, to understand and skim a page",
+      "Use one h1 that describes the page, then nest levels in order without skipping (an h2 section contains h3 subsections, not h4)",
+      "Choose the level by structure, not by font size; style the visual size with CSS",
+      "Do not fake headings with bold paragraphs, and do not use heading tags just to make text big",
+      "Sections that are visually obvious but have no visible heading can get a visually hidden heading",
+      "In reusable components, let the parent decide the heading level (e.g. a level prop) so the hierarchy stays correct wherever the component is used"
+    ],
+    "tags": ["headings", "structure", "screen-readers"],
+    "sources": [
+      "https://www.w3.org/WAI/tutorials/page-structure/headings/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-autoplay-motion-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "Marketing wants an auto-rotating hero carousel and a looping background video. What accessibility requirements apply?",
+    "keyPoints": [
+      "WCAG 2.2.2 Pause, Stop, Hide: moving, blinking or scrolling content that starts automatically, lasts more than five seconds and appears alongside other content needs a way to pause, stop or hide it",
+      "Give the carousel a visible pause button, and stop the rotation while the user hovers it or has keyboard focus inside it",
+      "WCAG 2.3.1: nothing may flash more than three times in any one second period (unless it is below the flash thresholds), because flashing can trigger seizures",
+      "Respect prefers-reduced-motion: do not auto-rotate or autoplay the video for users who ask for less motion",
+      "Slides must be reachable by keyboard and each slide needs an accessible label; avoid moving focus automatically when slides change",
+      "Auto-playing audio longer than three seconds needs a pause or volume control (WCAG 1.4.2), so background video should be muted"
+    ],
+    "tags": ["carousel", "motion", "autoplay", "wcag"],
+    "sources": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html",
+      "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-target-size-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "What does WCAG 2.2 require for touch and click target size, and what else changed in WCAG 2.2 that affects frontend work?",
+    "keyPoints": [
+      "2.5.8 Target Size (Minimum), level AA: pointer targets must be at least 24 by 24 CSS pixels",
+      "Exceptions include enough spacing (a 24 CSS pixel circle centered on each undersized target does not overlap another target or its circle), an equivalent larger control elsewhere, inline links in text, and size set by the browser",
+      "2.5.5 Target Size (Enhanced), level AAA, uses 44 by 44 CSS pixels; you can enlarge the hit area with padding or a pseudo-element without changing the icon size",
+      "Other new criteria: 2.4.11 Focus Not Obscured (Minimum), e.g. sticky headers must not completely hide the focused element, and 2.5.7 Dragging Movements, which requires a single-pointer alternative to dragging",
+      "Also new: 3.3.7 Redundant Entry, 3.3.8 Accessible Authentication (Minimum), for example allowing paste in password fields, and 3.2.6 Consistent Help",
+      "4.1.1 Parsing is obsolete and was removed in WCAG 2.2"
+    ],
+    "code": ".icon-button {\n  inline-size: 1.25rem;\n  block-size: 1.25rem;\n  position: relative;\n}\n.icon-button::after {\n  content: \"\";\n  position: absolute;\n  inset: -0.5rem; /* larger hit area */\n}",
+    "tags": ["wcag-22", "target-size", "touch", "focus"],
+    "sources": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+      "https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/"
     ],
     "needsReview": false
   }

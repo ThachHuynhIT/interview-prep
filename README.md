@@ -3,8 +3,10 @@
 Web app ôn phỏng vấn Frontend Engineer (React/TypeScript): ngân hàng câu hỏi và flashcard lặp lại ngắt quãng (SM-2).
 Chạy tĩnh hoàn toàn, không backend, không gọi API AI. Dữ liệu học của bạn chỉ nằm trong `localStorage` của trình duyệt.
 
-> Trạng thái: **giai đoạn 1** (khung app, ngân hàng câu hỏi, flashcard, sao lưu/khôi phục).
-> Giai đoạn sau: phỏng vấn thử + kho STAR, luyện code, trang tiến độ.
+**Bản online:** https://thachhuynhit.github.io/interview-prep/
+
+> Đã có: ngân hàng câu hỏi, flashcard SM-2 với 4 chế độ ôn (theo lịch, thẻ yếu, đã đánh dấu, ôn tự do), trang tiến độ, sao lưu/khôi phục.
+> Sắp làm: phỏng vấn thử + kho STAR, luyện code.
 
 ## Chạy trên máy
 
@@ -31,6 +33,16 @@ npx serve out       # hoặc: python -m http.server -d out 5321
 | `pnpm test` | Chạy test Vitest (SM-2, hàng đợi ôn, sao lưu/khôi phục, lọc, content) |
 | `pnpm validate:content` | Kiểm tra toàn bộ `content/*.json` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+
+## Deploy GitHub Pages
+
+Mỗi lần push lên nhánh `main`, workflow `.github/workflows/deploy.yml` sẽ kiểm tra content, chạy test, build với
+`PAGES_BASE_PATH=/<tên-repo>` rồi deploy thư mục `out/`.
+
+Lần đầu: vào **Settings → Pages → Source: GitHub Actions** (hoặc `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow`).
+
+Lưu ý: tiến độ ở bản online (`*.github.io`) và bản chạy local (`localhost:5320`) là **hai kho localStorage riêng**.
+Muốn chuyển, dùng **Cài đặt → Tải file sao lưu** ở bên này rồi **Khôi phục** ở bên kia.
 
 ## Thêm hoặc sửa câu hỏi
 
@@ -66,6 +78,12 @@ Quy tắc (script `pnpm validate:content` và test sẽ báo lỗi nếu sai):
 - Thẻ “đã thuộc” khi khoảng cách ôn từ 21 ngày trở lên.
 - Mỗi ngày đưa vào tối đa N thẻ mới (mặc định 10, đổi ở Cài đặt).
 - Phím tắt: `Space` lật thẻ, `1`–`4` để chấm.
+- Chế độ **Thẻ yếu**, **Đã đánh dấu ⭐** và **Ôn tự do** không đổi lịch SM-2, nhưng vẫn được tính vào trang Tiến độ.
+
+## Tiến độ
+
+Chuỗi ngày ôn liên tiếp và kỷ lục, biểu đồ lượt trả lời 30 ngày, chủ đề yếu nhất (tỉ lệ chấm Quên/Khó trong 60 ngày,
+cần ít nhất 5 lượt), lịch thẻ đến hạn 7 ngày tới, và mức thuộc theo từng chủ đề.
 
 ## Dữ liệu và sao lưu
 
@@ -78,7 +96,7 @@ Quy tắc (script `pnpm validate:content` và test sẽ báo lỗi nếu sai):
 ```
 content/            câu hỏi (JSON, sửa tay được)
 scripts/            validate-content.mts
-src/app/            các trang: tổng quan, câu hỏi, flashcard, cài đặt
+src/app/            các trang: tổng quan, câu hỏi, flashcard, tiến độ, cài đặt
 src/components/     AppShell (điều hướng), QuestionCard, UI dùng chung
-src/lib/            sm2, queue, data (version + sao lưu), store (localStorage), filter, stats, content
+src/lib/            sm2, queue, data (version + sao lưu), store (localStorage), filter, stats, progress, content
 ```

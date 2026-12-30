@@ -213,5 +213,207 @@
       "https://playwright.dev/docs/api/class-websocketroute"
     ],
     "needsReview": false
+  },
+  {
+    "id": "rt-close-codes-auth-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "How do WebSocket close codes work, and how do you authenticate a WebSocket connection from the browser?",
+    "keyPoints": [
+      "The close event exposes CloseEvent.code and reason: 1000 normal closure, 1001 going away, 1008 policy violation, 1011 server error, and 1006 abnormal closure, which means no close frame arrived (for example the network dropped)",
+      "Browser code may only call socket.close() with 1000 or a code from 3000 to 4999, and the reason must fit in 123 bytes of UTF-8; 4000-4999 is for private, app-defined meanings such as 'token expired'",
+      "The browser WebSocket API cannot set custom headers like Authorization on the handshake",
+      "Common options: cookies sent with the handshake (then validate the Origin header to prevent cross-site WebSocket hijacking), a short-lived single-use ticket fetched over authenticated HTTP and passed in the URL, or a token sent as the first message",
+      "Long-lived connections outlive tokens: have the server close with an agreed code when auth expires, then refresh and reconnect instead of retrying in a loop"
+    ],
+    "code": "socket.addEventListener('close', async (event) => {\n  if (event.code === 4001) { // app-defined: auth expired\n    await refreshSession()\n    connect()\n  } else if (event.code !== 1000) {\n    scheduleReconnect()\n  }\n})",
+    "tags": [
+      "websocket",
+      "close-codes",
+      "authentication",
+      "cswsh"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code",
+      "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-presence-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "How would you implement presence, such as an online indicator or 'who is viewing this document', in a real-time app?",
+    "keyPoints": [
+      "Track presence per connection on the server and aggregate per user: a person with several tabs or devices is online while any connection is alive",
+      "Do not rely on a clean close: crashes and network drops may never send one, so use heartbeats and expire presence after a timeout",
+      "Delay the offline transition briefly so a quick reconnect or page refresh does not make the avatar flicker",
+      "Send a snapshot of current members when a client joins a room, then join/leave diffs; presence is ephemeral, so keep it in a fast store with expiry rather than the main database",
+      "Use the Page Visibility API (document.visibilityState) on the client for 'away' or idle states",
+      "Respect privacy: let users hide their status, and only broadcast presence to people allowed to see it"
+    ],
+    "tags": [
+      "presence",
+      "websocket",
+      "heartbeat",
+      "collaboration"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-conflict-resolution-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "Two users edit the same data at the same time. Compare last-write-wins, optimistic concurrency and CRDTs as conflict resolution strategies.",
+    "keyPoints": [
+      "Last-write-wins keeps the most recent write; it is simple but silently discards the other user's change, and if 'latest' is judged by client clocks it can pick the wrong one",
+      "Reduce LWW damage with finer granularity (per field instead of per record) and server-assigned versions instead of device timestamps",
+      "Optimistic concurrency sends the version the client edited (for example an ETag in If-Match); the server rejects stale writes (412 or 409) and the client merges, retries or asks the user",
+      "CRDTs are data structures designed so concurrent operations merge deterministically and every replica converges without a central lock, which suits offline editing and collaborative text (libraries such as Yjs or Automerge)",
+      "CRDT costs: extra metadata and tombstones, more complex data modelling, and they guarantee convergence, not that the merged result makes sense for your business rules",
+      "Operational transformation, used by many collaborative editors, transforms concurrent operations against each other and usually relies on a central server"
+    ],
+    "tags": [
+      "conflict-resolution",
+      "crdt",
+      "last-write-wins",
+      "optimistic-concurrency",
+      "collaboration"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-rate-limit-ui-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "How should a frontend behave when the backend rate-limits it, for example with 429 Too Many Requests or a rate-limit message over a WebSocket?",
+    "keyPoints": [
+      "429 Too Many Requests means the client sent too much in a time window; the response may include Retry-After saying how long to wait",
+      "Honor Retry-After before retrying, and otherwise back off; never retry immediately in a loop",
+      "Prevent hitting limits: throttle or debounce chatty events (typing indicators, cursor positions, search-as-you-type) and send only the latest state instead of every intermediate value",
+      "Over a WebSocket there is no status code, so agree on an error message or close code for rate limiting and handle it explicitly",
+      "In the UI, temporarily disable or queue the action and show a clear, friendly message, ideally with when the user can try again",
+      "Client-side throttling is for UX and cost; the server still has to enforce the real limits"
+    ],
+    "tags": [
+      "rate-limiting",
+      "429",
+      "throttling",
+      "ux"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-clock-drift-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "Client clocks cannot be trusted. How do you handle time synchronization and clock drift for features like auction countdowns or message timestamps?",
+    "keyPoints": [
+      "Date.now() reads the device's wall clock, which can be wrong or jump when the user or the OS adjusts it",
+      "performance.now() is monotonic and high-resolution, measured from performance.timeOrigin, so use it for measuring durations",
+      "Estimate the server offset NTP-style: note send time t0, read the server timestamp, note receive time t1, and assume the server time corresponds to the midpoint; prefer samples with the lowest round trip and re-sync periodically",
+      "Let the server assign authoritative timestamps and order events by server sequence numbers, not client clocks",
+      "For countdowns, store an absolute server deadline and recompute remaining time from the corrected clock each tick, because timers are throttled in background tabs and decrementing a counter drifts"
+    ],
+    "code": "const t0 = performance.now()\nconst { serverTime } = await fetch('/api/time').then((r) => r.json())\nconst t1 = performance.now()\n// Assume symmetric latency: serverTime was read halfway through the round trip\nconst offset = serverTime + (t1 - t0) / 2 - Date.now()\nconst serverNow = () => Date.now() + offset",
+    "tags": [
+      "clock-drift",
+      "time-sync",
+      "performance-now",
+      "countdown"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Performance/now",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Performance/timeOrigin"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-binary-messages-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "How do you send and receive binary data over a WebSocket in the browser, and when is it worth using instead of JSON?",
+    "keyPoints": [
+      "WebSocket.send accepts strings as well as ArrayBuffer, typed arrays or DataView, and Blob",
+      "Incoming binary frames arrive as Blob by default; set socket.binaryType = 'arraybuffer' to get ArrayBuffer, which you can read synchronously",
+      "Parse with DataView or typed arrays and agree on byte order: DataView reads big-endian unless you pass littleEndian = true",
+      "Worth it for high-frequency numeric data (game state, sensor or market ticks), audio, file chunks, or compact schemas such as Protocol Buffers or MessagePack, where size and parse time matter",
+      "Costs: messages are harder to inspect and debug, and you need explicit schema versioning; text and binary messages can share one socket, so check typeof event.data"
+    ],
+    "code": "socket.binaryType = 'arraybuffer'\nsocket.addEventListener('message', (event) => {\n  if (typeof event.data === 'string') return handleJson(JSON.parse(event.data))\n  const view = new DataView(event.data as ArrayBuffer)\n  const playerId = view.getUint16(0)\n  const x = view.getFloat32(2, true) // little-endian, as agreed with the server\n  const y = view.getFloat32(6, true)\n  updatePosition(playerId, x, y)\n})",
+    "tags": [
+      "websocket",
+      "binary",
+      "arraybuffer",
+      "dataview",
+      "serialization"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/binaryType",
+      "https://developer.mozilla.org/en-US/docs/Web/API/DataView"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-webrtc-datachannel-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "At a high level, what is a WebRTC data channel, and when would you choose it over a WebSocket?",
+    "keyPoints": [
+      "RTCDataChannel sends arbitrary data directly between peers (usually browsers) over an RTCPeerConnection, instead of through your server",
+      "Peers still need a signaling channel you build, often a WebSocket, to exchange SDP offers/answers and ICE candidates",
+      "NAT traversal uses STUN to discover public addresses and falls back to a TURN relay when a direct path fails, which costs server bandwidth",
+      "Channels are always encrypted and can be configured as unordered and partially reliable (maxRetransmits or maxPacketLifeTime), which suits low-latency game state where old updates are worthless",
+      "Good fits: peer-to-peer file transfer, multiplayer games and low-latency collaboration between a few peers",
+      "Trade-offs: more complex setup and debugging, slower connection establishment, some restrictive networks, and full meshes do not scale to many peers; WebSocket stays simpler for client-server messaging"
+    ],
+    "tags": [
+      "webrtc",
+      "rtcdatachannel",
+      "peer-to-peer",
+      "signaling"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel",
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-offline-queue-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "While the real-time connection is down, users keep performing actions. How would you queue outgoing messages and send them when the connection is back?",
+    "keyPoints": [
+      "Only call send when socket.readyState === WebSocket.OPEN; otherwise put the message in an outgoing queue",
+      "Give each message a client-generated id so the server can deduplicate if a message is sent twice after a reconnect",
+      "Flush the queue in order once the connection opens, and remove items only after the server acknowledges them",
+      "Queue durable intents (send message, save edit) but drop or coalesce ephemeral ones such as typing indicators or cursor positions, and cap the queue size",
+      "Keep the queue in memory for short drops, or in IndexedDB if actions must survive a reload, and show 'sending' or 'failed, retry' states in the UI",
+      "navigator.onLine and the online/offline events are only hints; a successful connection is the real signal"
+    ],
+    "code": "function send(msg: { id: string; type: string }) {\n  if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg))\n  pending.set(msg.id, msg) // removed when the server acks this id\n}\nsocket.addEventListener('open', () => {\n  for (const msg of pending.values()) socket.send(JSON.stringify(msg))\n})",
+    "tags": [
+      "offline",
+      "message-queue",
+      "websocket",
+      "acknowledgement"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/readyState",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine"
+    ],
+    "needsReview": false
   }
 ]

@@ -187,5 +187,164 @@
     "tags": ["questions", "closing", "company-research"],
     "sources": [],
     "needsReview": false
+  },
+  {
+    "id": "behav-ambiguity-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Tell me about a time you had to work on a task with unclear or incomplete requirements. How did you move forward?",
+    "keyPoints": [
+      "STAR structure; state clearly what was ambiguous (goal, scope, users, design, edge cases)",
+      "Show how you reduced ambiguity: asking targeted questions, writing down assumptions and getting them confirmed, looking at data or similar features",
+      "Show you made progress anyway: a small prototype or spike, splitting work into a safe first slice, keeping decisions easy to change",
+      "Mention keeping stakeholders informed so surprises were caught early",
+      "Close with the outcome and what you now do by default when requirements are vague"
+    ],
+    "tags": ["ambiguity", "requirements", "communication", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-prioritization-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "How do you prioritize when you have several tasks or requests competing for your time?",
+    "keyPoints": [
+      "Explain a clear method: weigh impact and urgency, deadlines and dependencies (who is blocked by your work)",
+      "Align with your manager or team priorities instead of deciding everything alone, especially when two stakeholders conflict",
+      "Communicate trade-offs openly: what will be delayed and when, rather than silently missing deadlines",
+      "Protect focus: break work into small pieces, batch interruptions, keep a visible task list or board",
+      "Back it up with a short real example and its result"
+    ],
+    "tags": ["prioritization", "time-management", "communication"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-mentoring-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "Tell me about a time you mentored or helped a junior developer grow.",
+    "keyPoints": [
+      "STAR structure; describe the person's starting point and the goal you agreed on together",
+      "Concrete actions: pairing sessions, code reviews that explain the why, giving gradually larger tasks, sharing docs or resources",
+      "Show you let them own the work and make safe mistakes instead of taking over",
+      "Mention regular check-ins and adjusting your approach to how they learn",
+      "Result: observable growth (for example working independently on a feature), plus what you learned about mentoring"
+    ],
+    "tags": ["mentoring", "leadership", "teamwork", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-production-incident-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Describe a production incident you were involved in. What did you do?",
+    "keyPoints": [
+      "STAR structure with the user impact stated clearly (what broke, for whom, how it was detected)",
+      "Show the right order: mitigate first (rollback, feature flag off, hotfix) to stop user impact, then investigate the root cause",
+      "Communication during the incident: kept the team and stakeholders updated with status and next steps",
+      "Follow-up: a blameless review, root cause, and concrete prevention such as tests, monitoring, alerts or safer releases",
+      "Take ownership of your part without blaming others, and say what changed afterwards"
+    ],
+    "tags": ["incident", "ownership", "debugging", "postmortem", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-pushing-back-scope-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "Tell me about a time you pushed back on a feature request or on the scope of a project.",
+    "keyPoints": [
+      "STAR structure; explain why the request was a problem (risk to deadline, quality, performance, accessibility, or unclear user value)",
+      "Show you first understood the underlying goal behind the request",
+      "Push back with options, not just a no: a smaller first version, phasing, or trade-offs with estimates and data",
+      "Keep it collaborative and respectful, and accept the final decision of the person accountable if it went another way",
+      "Result: what was shipped and how the relationship and outcome turned out"
+    ],
+    "tags": ["scope", "negotiation", "stakeholders", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-remote-collaboration-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "How do you collaborate effectively in a remote or distributed team?",
+    "keyPoints": [
+      "Clear written communication: well-described pull requests, tickets and decisions documented where the team can find them",
+      "Default to asynchronous updates and respect time zones; use calls for complex discussions or conflicts and write down the outcome",
+      "Make your work visible: regular status updates, flagging blockers early, being reachable during agreed hours",
+      "Build relationships on purpose: pairing sessions, informal chats, asking for and giving feedback",
+      "Give a concrete example of a practice you used and its effect on the team"
+    ],
+    "tags": ["remote-work", "communication", "async", "teamwork"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-code-review-feedback-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Tell me about a time code review feedback made you change your approach. How do you handle review comments you disagree with?",
+    "keyPoints": [
+      "Treat comments as being about the code, not about you; assume good intent and thank the reviewer",
+      "Ask clarifying questions when a comment is unclear, and explain your reasoning with trade-offs or data when you disagree",
+      "If you still disagree, move to a quick call, follow team conventions, or ask the tech lead to decide, instead of long comment threads",
+      "Give a concrete example where the feedback improved the code (readability, performance, edge case, test) and how you applied the lesson later",
+      "Show the habit that came out of it, for example a personal checklist or a lint rule that catches the issue automatically"
+    ],
+    "tags": ["code-review", "feedback", "growth-mindset", "collaboration"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-proudest-project-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "What project are you most proud of, and why?",
+    "keyPoints": [
+      "Pick a project relevant to the role and give context in one or two sentences: the product, the problem, the team and your role",
+      "Focus on your own contribution: technical decisions, trade-offs and challenges you solved, using \"I\" for your part and \"we\" for the team",
+      "Show impact with results you can actually support (users, performance, revenue, time saved), without inventing numbers",
+      "Explain why you are proud of it: what it taught you or how it changed how you work",
+      "Be ready for deep follow-up questions on architecture and what you would do differently"
+    ],
+    "tags": ["projects", "impact", "storytelling", "structure"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-why-leaving-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Why are you looking to change jobs?",
+    "keyPoints": [
+      "Keep it positive and forward-looking: focus on what you want to move towards (growth, product type, scale, technology), not on complaints",
+      "Never criticize your current or previous employer or colleagues",
+      "Connect your reasons to what this role offers so the answer also shows motivation for this company",
+      "Keep it short and honest; if there was a layoff or contract end, state it briefly and neutrally"
+    ],
+    "tags": ["motivation", "career", "job-change"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "behav-salary-expectations-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "What are your salary expectations?",
+    "keyPoints": [
+      "Prepare beforehand: research the market range for the role, level and location from several sources, and know your own minimum",
+      "It is reasonable to first ask about the budgeted range for the role or to say you want to learn more about the responsibilities",
+      "When you give a number, give a range grounded in your research whose lower end you would genuinely accept, and say you are open to discussing the full package",
+      "Consider total compensation, not only base salary: bonus, benefits, remote options, learning budget, leave",
+      "Stay calm and professional, and avoid committing to a final figure before you understand the full offer"
+    ],
+    "tags": ["salary", "negotiation", "compensation"],
+    "sources": [],
+    "needsReview": false
   }
 ]

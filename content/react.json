@@ -331,5 +331,288 @@
       "https://react.dev/reference/react/useSyncExternalStore"
     ],
     "needsReview": false
+  },
+  {
+    "id": "react-use-reducer-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "When would you use useReducer instead of useState, and how does a reducer function work?",
+    "keyPoints": [
+      "useReducer(reducer, initialArg, init?) returns [state, dispatch]. The reducer is a function (state, action) => nextState, and you call dispatch(action) from event handlers",
+      "It fits when many event handlers update related pieces of state, or when the next state depends on the previous one in several ways. All transitions live in one place that is easy to read and unit test",
+      "Reducers must be pure: return a new object instead of mutating state, and keep side effects such as fetching, timers or random ids out of them",
+      "dispatch has a stable identity, so it is safe to pass down to children and is often left out of effect dependencies",
+      "Like setState, dispatch queues an update for the next render. Combined with Context it lets deep children dispatch actions without prop drilling"
+    ],
+    "code": "type Action =\n  | { type: 'added'; id: number; text: string }\n  | { type: 'deleted'; id: number };\n\nfunction todosReducer(todos: Todo[], action: Action): Todo[] {\n  switch (action.type) {\n    case 'added':\n      return [...todos, { id: action.id, text: action.text }];\n    case 'deleted':\n      return todos.filter((t) => t.id !== action.id);\n  }\n}\n\nconst [todos, dispatch] = useReducer(todosReducer, []);",
+    "tags": [
+      "use-reducer",
+      "state",
+      "hooks"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useReducer",
+      "https://react.dev/learn/extracting-state-logic-into-a-reducer"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-layout-effect-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "What is the difference between useEffect and useLayoutEffect, and when do you actually need useLayoutEffect?",
+    "keyPoints": [
+      "useEffect usually runs after the browser has painted, so it does not block the screen update. Use it for most side effects: subscriptions, data fetching, logging",
+      "useLayoutEffect runs synchronously after React updates the DOM but before the browser repaints, so the user never sees the intermediate state",
+      "Use it when you must measure layout (for example getBoundingClientRect) and adjust immediately, such as positioning a tooltip, to avoid a visible flicker",
+      "Because it blocks painting, slow work inside it hurts performance. Default to useEffect and switch only when you see a flicker",
+      "Like all effects it does not run during server rendering, so anything measured on the client can differ from the server HTML"
+    ],
+    "code": "function Tooltip({ children }: { children: React.ReactNode }) {\n  const ref = useRef<HTMLDivElement>(null);\n  const [height, setHeight] = useState(0);\n\n  useLayoutEffect(() => {\n    setHeight(ref.current!.getBoundingClientRect().height);\n  }, []); // the re-render happens before the browser paints\n\n  return <div ref={ref} style={{ top: -height }}>{children}</div>;\n}",
+    "tags": [
+      "use-layout-effect",
+      "use-effect",
+      "rendering"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useLayoutEffect"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-strict-mode-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "What does React StrictMode do in development, and why do components and effects seem to run twice?",
+    "keyPoints": [
+      "StrictMode only adds checks in development. It has no effect on production builds",
+      "It renders components an extra time (and calls functions like useState initializers and updaters twice) to expose impure rendering, such as mutating props or outside variables",
+      "It runs an extra setup and cleanup cycle for every effect on mount, which reveals effects that are missing a cleanup",
+      "In React 19 it also re-runs ref callbacks an extra time, and it warns about deprecated APIs",
+      "The fix is to make rendering pure and write proper cleanups (unsubscribe, abort the fetch, clear the timer), not to remove StrictMode or block the second run with a ref flag"
+    ],
+    "tags": [
+      "strict-mode",
+      "effects",
+      "debugging"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/StrictMode"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-portals-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "What are React portals, when do you use them, and how do events and context behave inside a portal?",
+    "keyPoints": [
+      "createPortal(children, domNode) renders children into a different DOM node, while they keep their position in the React tree",
+      "Typical uses are modals, tooltips, toasts and dropdowns that need to escape a parent's overflow: hidden, z-index stacking context or transform",
+      "Context from React parents still reaches the portal content, and events bubble through the React tree, not the DOM tree, so a click inside the portal reaches onClick handlers on React ancestors",
+      "Accessibility is still your job: move focus into the dialog, keep it there, restore it on close, and close on Escape. The native <dialog> element with showModal() handles the top layer and much of this for you",
+      "The target node must exist. With server rendering, document is not available, so render the portal only on the client after mount"
+    ],
+    "code": "function Modal({ children }: { children: React.ReactNode }) {\n  return createPortal(\n    <div role=\"dialog\" aria-modal=\"true\" className=\"modal\">\n      {children}\n    </div>,\n    document.body,\n  );\n}",
+    "tags": [
+      "portals",
+      "modals",
+      "dom"
+    ],
+    "sources": [
+      "https://react.dev/reference/react-dom/createPortal"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-ref-as-prop-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "How do you pass a ref to your own component in React 19, how did forwardRef work before, and what is useImperativeHandle for?",
+    "keyPoints": [
+      "In React 19 function components receive ref as a normal prop, so you can type it and pass it straight to a DOM element",
+      "Before React 19, ref was not part of props, so you wrapped the component in forwardRef((props, ref) => ...). The React docs say forwardRef is no longer necessary and will be deprecated in a future release",
+      "useImperativeHandle(ref, () => ({ focus() { ... } })) exposes a small custom API instead of the whole DOM node, which keeps the component internals private",
+      "React 19 also lets a ref callback return a cleanup function, which runs when the element is removed",
+      "Use refs for imperative actions such as focus, scroll, measuring or media playback. Anything that can be expressed with props should stay declarative"
+    ],
+    "code": "function TextInput({ ref, ...props }: React.ComponentPropsWithRef<'input'>) {\n  return <input ref={ref} {...props} />;\n}\n\nfunction Form() {\n  const inputRef = useRef<HTMLInputElement>(null);\n  return <TextInput ref={inputRef} placeholder=\"Name\" />;\n}",
+    "tags": [
+      "refs",
+      "forward-ref",
+      "react-19"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/forwardRef",
+      "https://react.dev/blog/2024/12/05/react-19"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-use-id-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "What is useId for, and why not just use Math.random() or a counter to generate ids?",
+    "keyPoints": [
+      "useId() returns a unique id string that stays the same across renders. Use it to connect elements through attributes such as htmlFor, aria-describedby and aria-labelledby",
+      "It produces the same id on the server and on the client, so hydration does not mismatch. Math.random() or a module-level counter would give different values on each side",
+      "Each component instance gets its own id, so a reusable field rendered several times on one page does not create duplicate ids",
+      "For several related elements, call useId once to get a shared prefix and add suffixes, for example `${id}-hint`",
+      "Do not use it for list keys. Keys should come from your data"
+    ],
+    "code": "function EmailField() {\n  const id = useId();\n  return (\n    <>\n      <label htmlFor={id}>Email</label>\n      <input id={id} type=\"email\" aria-describedby={`${id}-hint`} />\n      <p id={`${id}-hint`}>We never share your email.</p>\n    </>\n  );\n}",
+    "tags": [
+      "use-id",
+      "accessibility",
+      "ssr"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useId"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-use-sync-external-store-01",
+    "topic": "react",
+    "level": "senior",
+    "question": "What is useSyncExternalStore, what problem does it solve, and how do you use it correctly?",
+    "keyPoints": [
+      "It subscribes a component to a store that lives outside React, such as a state library, a browser API like navigator.onLine or matchMedia, or a WebSocket cache",
+      "Signature: useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot?). subscribe registers a callback and returns an unsubscribe function, and getSnapshot returns the current value",
+      "getSnapshot must return the same value while the store has not changed. Returning a new object on every call makes React re-render in a loop",
+      "It prevents tearing in concurrent rendering, where components could read different versions of a mutable store during the same render. Store mutations cannot be non-blocking: a mutation during a Transition makes React fall back to a blocking update, so avoid suspending on store values",
+      "Define subscribe outside the component (or memoize it), otherwise React resubscribes on every render. Provide getServerSnapshot so the server render and the first client render match",
+      "Many state libraries use it internally. In app code, prefer normal React state unless you are integrating an outside source"
+    ],
+    "code": "function subscribe(callback: () => void) {\n  window.addEventListener('online', callback);\n  window.addEventListener('offline', callback);\n  return () => {\n    window.removeEventListener('online', callback);\n    window.removeEventListener('offline', callback);\n  };\n}\n\nfunction useOnlineStatus() {\n  return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);\n}",
+    "tags": [
+      "use-sync-external-store",
+      "concurrent-rendering",
+      "external-store"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useSyncExternalStore"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-component-api-patterns-01",
+    "topic": "react",
+    "level": "senior",
+    "question": "How would you design a flexible component API such as Tabs or a Select? Compare compound components, render props and custom hooks.",
+    "keyPoints": [
+      "Compound components: a parent (Tabs) shares state through Context with child parts (Tabs.List, Tabs.Tab, Tabs.Panel). Consumers control markup and order without a huge props object",
+      "Render props: the component calls a function prop with its state, for example children: (state) => ReactNode. It is flexible but adds nesting, and custom hooks replaced most of its logic-sharing uses",
+      "Custom hooks share stateful logic without adding components. A headless hook (useTabs) returns state and prop getters and leaves all markup to the consumer",
+      "Trade-offs: hooks give the most freedom but more work for each consumer, compound components give structure plus flexibility, and render props stay useful when a library needs to hand render-time data to a slot",
+      "Whatever the pattern, build accessibility in (roles, aria-selected, keyboard navigation) and support both controlled (value plus onChange) and uncontrolled (defaultValue) use"
+    ],
+    "code": "const TabsContext = createContext<{ active: string; setActive: (id: string) => void } | null>(null);\n\nfunction Tabs({ defaultValue, children }: { defaultValue: string; children: React.ReactNode }) {\n  const [active, setActive] = useState(defaultValue);\n  return <TabsContext value={{ active, setActive }}>{children}</TabsContext>;\n}\n\nfunction Tab({ id, children }: { id: string; children: React.ReactNode }) {\n  const ctx = use(TabsContext)!;\n  return (\n    <button role=\"tab\" aria-selected={ctx.active === id} onClick={() => ctx.setActive(id)}>\n      {children}\n    </button>\n  );\n}",
+    "tags": [
+      "compound-components",
+      "render-props",
+      "custom-hooks",
+      "component-design"
+    ],
+    "sources": [
+      "https://react.dev/learn/passing-data-deeply-with-context",
+      "https://react.dev/learn/reusing-logic-with-custom-hooks"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-form-actions-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "How do form Actions work in React 19, and what do useActionState and useFormStatus give you?",
+    "keyPoints": [
+      "In React 19 you can pass a function to <form action={fn}>. React calls it with the FormData on submit, runs it in a transition, and resets uncontrolled fields after the action succeeds",
+      "useActionState(action, initialState) returns [state, formAction, isPending]. The action receives (previousState, formData) and returns the next state, such as a validation error or a success message",
+      "useFormStatus() returns { pending, data, method, action } for the parent form. It must be called from a component rendered inside that <form>, which makes it a good fit for a reusable SubmitButton",
+      "Actions work with Server Functions in frameworks such as Next.js. When the action is a Server Function and the page is server-rendered, the form can be submitted before JavaScript has loaded (progressive enhancement)",
+      "Still validate on the server, return errors as state instead of throwing for expected failures, and use useOptimistic when you want instant feedback"
+    ],
+    "code": "async function subscribe(prev: string | null, formData: FormData) {\n  if (!formData.get('email')) return 'Email is required';\n  await saveEmail(formData);\n  return null;\n}\nfunction Newsletter() {\n  const [error, formAction, isPending] = useActionState(subscribe, null);\n  return (\n    <form action={formAction}>\n      <input name=\"email\" type=\"email\" />\n      <button disabled={isPending}>Subscribe</button>\n      {error && <p role=\"alert\">{error}</p>}\n    </form>\n  );\n}",
+    "tags": [
+      "forms",
+      "actions",
+      "use-action-state",
+      "use-form-status",
+      "react-19"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useActionState",
+      "https://react.dev/reference/react-dom/hooks/useFormStatus"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-compiler-01",
+    "topic": "react",
+    "level": "senior",
+    "question": "What is the React Compiler, what does it change about how you write components, and what are its limits?",
+    "keyPoints": [
+      "It is a build-time tool, mainly a Babel plugin that can also be used with Vite, Metro and Rsbuild, that automatically memoizes components and values, much like adding React.memo, useMemo and useCallback where they help",
+      "It assumes your code follows the Rules of React: pure rendering, no mutation of props or state, hooks called unconditionally. Use the React hooks ESLint rules to find code that breaks them",
+      "It reduces the need for manual useMemo and useCallback. They still work and remain useful as escape hatches, for example to control a value used as an effect dependency",
+      "The docs describe it as stable but optional, and it can be adopted incrementally on part of a codebase",
+      "It only reduces unnecessary re-renders and recalculations. It does not fix slow algorithms, large bundles or network waterfalls, so keep measuring with the Profiler"
+    ],
+    "tags": [
+      "react-compiler",
+      "memoization",
+      "performance"
+    ],
+    "sources": [
+      "https://react.dev/learn/react-compiler/introduction"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-list-virtualization-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "How would you render a list of 10,000 rows without freezing the page? Explain list virtualization and its trade-offs.",
+    "keyPoints": [
+      "Virtualization (windowing) renders only the rows in the viewport plus a small overscan buffer, and uses spacer height or absolute positioning so the scrollbar still reflects the full list",
+      "Libraries such as react-window or TanStack Virtual handle the math. Fixed row heights are simplest, while variable heights need measuring",
+      "Trade-offs: the browser's find-in-page cannot see rows that are not rendered, assistive technology only sees the rendered rows, and scroll restoration and sticky headers get harder",
+      "Alternatives and complements: pagination or infinite loading, CSS content-visibility: auto to skip rendering work for off-screen content, memoized rows and stable keys",
+      "Measure first with the React Profiler and the browser performance panel. Virtualization pays off for long lists of non-trivial rows, not for a short simple list"
+    ],
+    "tags": [
+      "virtualization",
+      "performance",
+      "lists"
+    ],
+    "sources": [
+      "https://web.dev/articles/virtualize-long-lists-react-window",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-hydration-errors-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "What causes hydration mismatch errors in a server-rendered React app, and how do you fix them?",
+    "keyPoints": [
+      "Hydration attaches React to HTML rendered on the server. React expects the first client render to produce the same output as the server did",
+      "Common causes: values that differ between server and client (Date.now(), Math.random(), locale or time zone formatting), reading window or localStorage during render, typeof window branches, invalid HTML nesting such as a <div> inside a <p>, and browser extensions that change the DOM",
+      "Fix: render the same output on both sides first, then update client-only content in an effect, or render that part only on the client. Passing a value such as a timestamp from the server also works",
+      "For unavoidable text differences such as a timestamp, suppressHydrationWarning on that element silences the warning. It only works one level deep and is an escape hatch",
+      "React 19 reports a single error with a diff of the mismatch. React recovers from some mismatches by rendering on the client, which is slower and loses the benefit of server rendering, and it does not patch mismatched text, so fix the cause"
+    ],
+    "code": "function LocalTime({ iso }: { iso: string }) {\n  const [text, setText] = useState<string | null>(null);\n  useEffect(() => setText(new Date(iso).toLocaleTimeString()), [iso]);\n  // Server and first client render both show the ISO string\n  return <time dateTime={iso}>{text ?? iso}</time>;\n}",
+    "tags": [
+      "hydration",
+      "ssr",
+      "debugging"
+    ],
+    "sources": [
+      "https://react.dev/reference/react-dom/client/hydrateRoot",
+      "https://react.dev/blog/2024/12/05/react-19"
+    ],
+    "needsReview": false
   }
 ]

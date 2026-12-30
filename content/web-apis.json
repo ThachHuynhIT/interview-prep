@@ -1,0 +1,263 @@
+[
+  {
+    "id": "webapi-fetch-abort-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "How do you handle errors, timeouts and cancellation with fetch? How does AbortController work?",
+    "keyPoints": [
+      "fetch only rejects on network failure or abort; HTTP errors such as 404 or 500 resolve normally, so check response.ok or response.status",
+      "Create an AbortController, pass controller.signal to fetch and call controller.abort() to cancel; the promise rejects with a DOMException named AbortError",
+      "AbortSignal.timeout(ms) gives a signal that aborts with a TimeoutError, and AbortSignal.any([...]) combines user cancellation with a timeout",
+      "In React, abort in the useEffect cleanup so a slow, outdated response cannot overwrite newer state (race conditions in search-as-you-type)",
+      "Tell aborts apart from real failures in catch so you do not show an error for a request you cancelled on purpose",
+      "One signal can cancel several things: multiple fetches, event listeners added with { signal } and your own async code that checks signal.aborted"
+    ],
+    "code": "useEffect(() => {\n  const controller = new AbortController();\n  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);\n  fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal })\n    .then((res) => {\n      if (!res.ok) throw new Error(`HTTP ${res.status}`); // fetch does not reject on 4xx/5xx\n      return res.json();\n    })\n    .then(setResults)\n    .catch((err) => {\n      if (err.name === 'AbortError') return; // cancelled by the cleanup\n      setError(err.name === 'TimeoutError' ? 'Request timed out' : err.message);\n    });\n  return () => controller.abort();\n}, [query]);",
+    "tags": ["fetch", "abort-controller", "error-handling", "race-conditions"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-intersection-observer-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "What is IntersectionObserver, and how would you use it for lazy loading or infinite scroll?",
+    "keyPoints": [
+      "It asynchronously reports when target elements enter or leave the viewport or a scrollable root element, without listening to scroll events",
+      "Options: root (null means the viewport), rootMargin to grow or shrink the detection area (e.g. '200px' to start loading early) and threshold for how much must be visible (0 to 1, or an array)",
+      "The callback receives entries with isIntersecting, intersectionRatio and boundingClientRect; one observer can watch many elements",
+      "Infinite scroll: observe a sentinel element after the last item and load the next page when it intersects; lazy loading: set the real src, then unobserve",
+      "Much cheaper than scroll handlers calling getBoundingClientRect, which run on every scroll and can force layout",
+      "For images and iframes, native loading=\"lazy\" is simpler; in React, create the observer in an effect and disconnect it in the cleanup"
+    ],
+    "code": "const io = new IntersectionObserver((entries, observer) => {\n  for (const entry of entries) {\n    if (!entry.isIntersecting) continue;\n    const img = entry.target;\n    img.src = img.dataset.src;\n    observer.unobserve(img); // load only once\n  }\n}, { rootMargin: '200px 0px', threshold: 0 });\n\ndocument.querySelectorAll('img[data-src]').forEach((img) => io.observe(img));\n// Infinite scroll: observe a sentinel element after the last item\n// and fetch the next page whenever it intersects.",
+    "tags": [
+      "intersection-observer",
+      "lazy-loading",
+      "infinite-scroll",
+      "performance"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-resize-observer-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "What problem does ResizeObserver solve, and how is it different from listening to the window resize event?",
+    "keyPoints": [
+      "The window resize event only fires when the viewport changes; ResizeObserver reports size changes of individual elements, whatever caused them (content, layout, a sidebar toggle)",
+      "Entries expose contentRect plus contentBoxSize, borderBoxSize and devicePixelContentBoxSize; the box option of observe() chooses which box triggers notifications",
+      "Use cases: components that adapt to their container, charts and canvases that must redraw at their real size, auto-growing textareas and measuring rows in virtualized lists",
+      "Per the spec, callbacks run after layout and before paint; if callbacks keep changing sizes, the browser stops and reports 'ResizeObserver loop completed with undelivered notifications'",
+      "Avoid feedback loops: do not resize the observed element based on its own size in the callback, or defer the change with requestAnimationFrame",
+      "For purely visual changes based on container size, CSS container queries are often a better fit than JavaScript"
+    ],
+    "code": "const ro = new ResizeObserver((entries) => {\n  for (const entry of entries) {\n    const { inlineSize, blockSize } = entry.contentBoxSize[0];\n    chart.resize(inlineSize, blockSize); // redraw at the element's real size\n  }\n});\nro.observe(containerEl);\n// React: create it in useEffect and call ro.disconnect() in the cleanup",
+    "tags": ["resize-observer", "responsive", "layout"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver",
+      "https://web.dev/articles/resize-observer"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-mutation-observer-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "What is MutationObserver, and when would you use it in a frontend app?",
+    "keyPoints": [
+      "It watches a DOM node (optionally its whole subtree) and reports changes in batches of MutationRecord objects: added or removed children, attribute changes and text changes",
+      "observe(target, options) needs at least one of childList, attributes or characterData; subtree extends it to descendants, and attributeFilter and attributeOldValue refine it",
+      "Records are batched and delivered asynchronously as a microtask, which makes it far cheaper than the old Mutation Events it replaced",
+      "Use cases: reacting to DOM you do not control (third-party widgets, CMS or rich-text content), waiting for an element to appear, keeping attributes in sync",
+      "In DOM rendered by React it is usually a smell: react to state instead; call disconnect() when done, and takeRecords() if you need pending records first",
+      "Changing the observed DOM inside the callback can trigger the observer again, so guard against loops"
+    ],
+    "code": "const observer = new MutationObserver((records) => {\n  for (const record of records) {\n    record.addedNodes.forEach((node) => {\n      if (node instanceof HTMLElement && node.matches('.chat-message')) highlight(node);\n    });\n  }\n});\nobserver.observe(document.querySelector('#chat'), { childList: true, subtree: true });\n\n// later, when the feature is torn down\nobserver.disconnect();",
+    "tags": ["mutation-observer", "dom"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver",
+      "https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver/observe"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-web-workers-01",
+    "topic": "web-apis",
+    "level": "senior",
+    "question": "How do you pass data between the main thread and a Web Worker efficiently? Explain structured cloning, transferable objects and SharedArrayBuffer.",
+    "keyPoints": [
+      "A dedicated worker runs JavaScript on its own thread, so heavy work such as parsing, image processing or compression does not block input and rendering, but every result has to come back as a message",
+      "Workers have no access to the DOM or window; they talk to the page with postMessage and message events, and module workers are created with new Worker(url, { type: 'module' })",
+      "postMessage copies data with the structured clone algorithm, which costs time and memory for large payloads",
+      "Transferable objects (ArrayBuffer, MessagePort, ImageBitmap, OffscreenCanvas, streams) are moved instead of copied when listed in the transfer list; the sender's copy becomes detached and unusable",
+      "SharedArrayBuffer shares memory between threads but requires cross-origin isolation (COOP and COEP headers) and synchronization with Atomics",
+      "Starting workers and messaging has overhead, so batch work; a promise-based wrapper or a library such as Comlink makes the API easier to use"
+    ],
+    "code": "// main.js\nconst worker = new Worker(new URL('./image.worker.js', import.meta.url), { type: 'module' });\nconst buffer = await file.arrayBuffer();\nworker.postMessage({ buffer }, [buffer]); // transfer instead of copy\nbuffer.byteLength; // 0: ownership moved to the worker\nworker.onmessage = (e) => showPreview(e.data);\n\n// image.worker.js\nself.onmessage = (e) => {\n  const result = processImage(e.data.buffer); // heavy work off the main thread\n  self.postMessage(result);\n};",
+    "tags": [
+      "web-workers",
+      "transferable-objects",
+      "performance",
+      "multithreading"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-raf-vs-settimeout-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "What is the difference between requestAnimationFrame and setTimeout for animations and visual updates?",
+    "keyPoints": [
+      "requestAnimationFrame runs the callback before the browser's next repaint, usually matching the display refresh rate, so updates line up with frames",
+      "setTimeout runs when its delay expires, unrelated to frames, so updates can land mid-frame or be dropped; the delay is a minimum, and nested timeouts are clamped to at least 4 ms after five levels",
+      "rAF callbacks are paused in most browsers in background tabs and hidden iframes, while timers in inactive tabs are throttled",
+      "The callback receives a high-resolution timestamp: base movement on elapsed time, not frame count, because refresh rates differ (60 Hz, 120 Hz)",
+      "rAF is one-shot: request the next frame inside the callback for a loop, and stop with cancelAnimationFrame",
+      "Prefer CSS transitions or the Web Animations API for simple animations; use rAF for JavaScript-driven animation and to batch visual updates from high-frequency events such as scroll or pointermove"
+    ],
+    "code": "let start;\nlet rafId;\nfunction step(timestamp) {\n  start ??= timestamp;\n  const elapsed = timestamp - start;\n  // move by elapsed time, not by frame count (60 Hz vs 120 Hz screens)\n  box.style.transform = `translateX(${Math.min(elapsed * 0.2, 200)}px)`;\n  if (elapsed < 1000) rafId = requestAnimationFrame(step);\n}\nrafId = requestAnimationFrame(step);\n// cancelAnimationFrame(rafId) to stop early",
+    "tags": ["request-animation-frame", "timers", "animation", "event-loop"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-request-idle-callback-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "What is requestIdleCallback, what should and should not go in it, and what are its limitations?",
+    "keyPoints": [
+      "It queues low-priority work to run when the browser is idle, so it does not compete with input handling and rendering",
+      "The callback receives an IdleDeadline: check deadline.timeRemaining() (capped at 50 ms) and work in small chunks, rescheduling whatever is left",
+      "The timeout option forces the callback to run within that time even if the browser never becomes idle; deadline.didTimeout tells you that happened",
+      "Good fits: sending analytics, prefetching, warming caches and non-urgent indexing; avoid DOM changes (do them in requestAnimationFrame) and tasks with unpredictable duration",
+      "It is not Baseline: MDN compatibility data lists support in Chrome, Edge and Firefox but not Safari, so feature-detect and fall back to setTimeout",
+      "Idle callbacks can be delayed for a long time on busy or background pages, so never put user-visible work there"
+    ],
+    "code": "const schedule = 'requestIdleCallback' in window\n  ? (cb) => requestIdleCallback(cb, { timeout: 2000 })\n  : (cb) => setTimeout(() => {\n      const end = performance.now() + 10;\n      cb({ didTimeout: false, timeRemaining: () => Math.max(0, end - performance.now()) });\n    }, 1);\n\nfunction processQueue(deadline) {\n  while (queue.length > 0 && (deadline.timeRemaining() > 0 || deadline.didTimeout)) {\n    sendAnalytics(queue.shift());\n  }\n  if (queue.length > 0) schedule(processQueue);\n}\nschedule(processQueue);",
+    "tags": ["request-idle-callback", "scheduling", "performance"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Background_Tasks_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-history-routing-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "How do client-side routers use the History API? Explain pushState, replaceState and the popstate event.",
+    "keyPoints": [
+      "history.pushState(state, '', url) adds a history entry and changes the URL without loading a page; replaceState swaps the current entry, which suits filters or redirects that should not add back steps",
+      "pushState and replaceState do not fire popstate; popstate fires when the user moves through history (back/forward, history.back() or history.go()), and event.state contains the stored state",
+      "A router intercepts same-origin link clicks, calls pushState, renders the matching route, and listens to popstate to re-render on back and forward",
+      "The new URL must be same-origin, and the state object is structured-cloned, so keep it small and serializable",
+      "The server must return the app shell for every deep link (a history API fallback), otherwise refreshing /users/42 returns a 404",
+      "Routers also handle scroll restoration (history.scrollRestoration) and focus management for accessibility; the newer Navigation API (Baseline 2026 on MDN) centralizes interception with a navigate event"
+    ],
+    "code": "function navigate(url) {\n  history.pushState({}, '', url); // new entry, no reload, no popstate\n  render(location.pathname);\n}\ndocument.addEventListener('click', (e) => {\n  const link = e.target.closest('a[href^=\"/\"]');\n  if (!link || e.metaKey || e.ctrlKey || link.target === '_blank') return; // keep new-tab behavior\n  e.preventDefault();\n  navigate(link.getAttribute('href'));\n});\nwindow.addEventListener('popstate', (e) => {\n  render(location.pathname); // back/forward; e.state holds the stored state\n});",
+    "tags": ["history-api", "routing", "spa"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/History_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-clipboard-01",
+    "topic": "web-apis",
+    "level": "junior",
+    "question": "How do you implement a 'copy to clipboard' button with the Clipboard API, and what restrictions apply?",
+    "keyPoints": [
+      "navigator.clipboard.writeText(text) and readText() are asynchronous and return promises; write() and read() handle ClipboardItem data such as images",
+      "The API is only available in secure contexts (HTTPS or localhost)",
+      "Browsers differ in their rules, but writing from a user gesture such as a click handler is the reliable path; reading is more restricted and may need a permission or a browser paste prompt",
+      "Always handle rejection and give feedback ('Copied!' or an error message), because permission or focus problems can make the call fail",
+      "document.execCommand('copy') is the deprecated legacy approach; keep it only as a fallback for old browsers",
+      "Announce the result with an aria-live region and keep the button keyboard accessible"
+    ],
+    "code": "async function copyText(text, statusEl) {\n  try {\n    await navigator.clipboard.writeText(text);\n    statusEl.textContent = 'Copied!'; // statusEl has aria-live=\"polite\"\n  } catch {\n    statusEl.textContent = 'Could not copy. Please copy it manually.';\n  }\n}\ncopyButton.addEventListener('click', () => copyText(inviteLink, statusEl));",
+    "tags": ["clipboard", "async", "accessibility"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-indexeddb-01",
+    "topic": "web-apis",
+    "level": "mid",
+    "question": "When would you choose IndexedDB over localStorage, how do you work with it in practice, and how do storage quotas and eviction affect your app?",
+    "keyPoints": [
+      "localStorage is synchronous, stores only strings and is small (MDN: up to 5 MiB per origin), so it suits tiny settings; IndexedDB is asynchronous, stores structured-cloneable values including Blobs and files, and allows much more data",
+      "IndexedDB is a versioned database of object stores and indexes; schema changes happen in the upgradeneeded event and every read or write runs inside a transaction",
+      "The raw API is event-based and verbose, so teams usually use a small promise wrapper such as idb, or a library such as Dexie",
+      "Storage is limited per origin: navigator.storage.estimate() reports usage and quota, and writes can fail with a QuotaExceededError",
+      "Best-effort data can be evicted under storage pressure; navigator.storage.persist() requests persistent storage, and Safari can delete script-created data after seven days of browser use without user interaction when tracking prevention is on",
+      "The storage event tells other same-origin tabs about localStorage changes, but IndexedDB has no such event, so use BroadcastChannel to sync tabs"
+    ],
+    "code": "import { openDB } from 'idb'; // small promise wrapper around IndexedDB\n\nconst db = await openDB('app', 1, {\n  upgrade(db) {\n    const store = db.createObjectStore('drafts', { keyPath: 'id' });\n    store.createIndex('byUpdatedAt', 'updatedAt');\n  },\n});\nawait db.put('drafts', { id: 'post-1', body: 'Hello', updatedAt: Date.now() });\nconst drafts = await db.getAllFromIndex('drafts', 'byUpdatedAt');\n\nconst { usage, quota } = await navigator.storage.estimate();\nconst persisted = await navigator.storage.persist(); // true if granted",
+    "tags": ["indexeddb", "web-storage", "offline", "storage-quota"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-cross-context-messaging-01",
+    "topic": "web-apis",
+    "level": "senior",
+    "question": "How do you communicate between browser tabs, iframes and windows? Compare BroadcastChannel and window.postMessage, including the security concerns.",
+    "keyPoints": [
+      "BroadcastChannel connects same-origin tabs, windows, iframes and workers on a named channel; every other BroadcastChannel object with that name receives each message, but not the one that posted it",
+      "window.postMessage sends to a specific window (an iframe, popup or opener) and works across origins, which is why it needs explicit checks",
+      "When sending, pass the exact targetOrigin rather than '*' for anything sensitive; when receiving, verify event.origin and the message shape before acting on it",
+      "Messages are copied with the structured clone algorithm; MessageChannel creates a private pair of ports for request/response style communication",
+      "Typical uses: syncing logout or auth state across tabs, invalidating caches after an update, electing one tab to own a WebSocket, and embedding widgets or payment iframes",
+      "Related tools: the storage event as an older cross-tab fallback, and the Web Locks API to make sure only one tab does a piece of work"
+    ],
+    "code": "// Same-origin tabs: log out everywhere\nconst auth = new BroadcastChannel('auth');\nauth.onmessage = (e) => { if (e.data.type === 'logout') redirectToLogin(); };\nfunction logout() { clearSession(); auth.postMessage({ type: 'logout' }); }\n\n// Parent page -> cross-origin iframe: always name the target origin\niframe.contentWindow.postMessage({ type: 'theme', value: 'dark' }, 'https://widget.example.com');\n\n// Inside the iframe: check who sent the message\nwindow.addEventListener('message', (e) => {\n  if (e.origin !== 'https://app.example.com') return;\n  if (e.data?.type === 'theme') applyTheme(e.data.value);\n});",
+    "tags": ["broadcast-channel", "post-message", "cross-tab", "security"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "webapi-page-lifecycle-01",
+    "topic": "web-apis",
+    "level": "senior",
+    "question": "How do you handle page visibility and lifecycle events, for example to pause work in background tabs and reliably send analytics when the user leaves?",
+    "keyPoints": [
+      "The Page Visibility API exposes document.visibilityState ('visible' or 'hidden') and the visibilitychange event; use it to pause polling, video or animations and resume when visible again",
+      "visibilitychange to hidden is often the last lifecycle event you can reliably observe, especially on mobile, because a hidden page may later be discarded without unload firing; save state and flush analytics there",
+      "Avoid unload handlers: they are unreliable and can prevent the page from entering the back/forward cache (bfcache); use pagehide and pageshow instead",
+      "pageshow with event.persisted === true means the page was restored from the bfcache, so refresh stale data and reconnect sockets",
+      "Send leave-time data with navigator.sendBeacon() or fetch(..., { keepalive: true }), which are designed to complete after the page goes away",
+      "Chromium's Page Lifecycle API adds freeze and resume events for background pages that the browser freezes or discards"
+    ],
+    "code": "document.addEventListener('visibilitychange', () => {\n  if (document.visibilityState === 'hidden') {\n    stopPolling();\n    navigator.sendBeacon('/analytics', JSON.stringify(pendingEvents)); // survives teardown\n  } else {\n    startPolling();\n  }\n});\n\nwindow.addEventListener('pageshow', (event) => {\n  if (event.persisted) refreshData(); // restored from the back/forward cache\n});",
+    "tags": ["page-visibility", "page-lifecycle", "bfcache", "analytics"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API",
+      "https://developer.chrome.com/docs/web-platform/page-lifecycle-api"
+    ],
+    "needsReview": false
+  }
+]

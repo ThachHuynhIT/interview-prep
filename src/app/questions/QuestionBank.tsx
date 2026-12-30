@@ -4,6 +4,8 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { QuestionCard } from '@/components/QuestionCard'
 import { btn, field } from '@/components/ui'
 import { ALL_TAGS, QUESTIONS } from '@/lib/content'
+import { toggleStar } from '@/lib/data'
+import { setData, useAppData } from '@/lib/store'
 import { filterQuestions } from '@/lib/filter'
 import { LEVELS, TOPICS } from '@/lib/topics'
 
@@ -18,6 +20,9 @@ export function QuestionBank() {
   const level = params.get('level') ?? ''
   const tag = params.get('tag') ?? ''
   const review = params.get('review') === '1'
+  const starredOnly = params.get('starred') === '1'
+  const data = useAppData()
+  const starred = data?.starred
   const [limit, setLimit] = useState(PAGE)
   const deferredText = useDeferredValue(text)
 
@@ -30,15 +35,15 @@ export function QuestionBank() {
     router.replace(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false })
   }
 
-  const results = useMemo(
-    () => filterQuestions(QUESTIONS, { text: deferredText, topic, level, tag, needsReviewOnly: review }),
-    [deferredText, topic, level, tag, review],
-  )
+  const results = useMemo(() => {
+    const list = filterQuestions(QUESTIONS, { text: deferredText, topic, level, tag, needsReviewOnly: review })
+    return starredOnly ? list.filter((q) => starred?.includes(q.id)) : list
+  }, [deferredText, topic, level, tag, review, starredOnly, starred])
   const tagsInView = useMemo(
     () => (topic ? [...new Set(QUESTIONS.filter((q) => q.topic === topic).flatMap((q) => q.tags))].sort() : ALL_TAGS),
     [topic],
   )
-  const hasFilter = !!(text || topic || level || tag || review)
+  const hasFilter = !!(text || topic || level || tag || review || starredOnly)
 
   return (
     <div>
@@ -93,10 +98,16 @@ export function QuestionBank() {
           </label>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[15px]">
-            <input type="checkbox" checked={review} onChange={(e) => setParam('review', e.target.checked ? '1' : '')} className="size-5 accent-[var(--accent)]" />
-            Chỉ câu cần kiểm tra lại
-          </label>
+          <div className="flex flex-wrap gap-x-5">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[15px]">
+              <input type="checkbox" checked={starredOnly} onChange={(e) => setParam('starred', e.target.checked ? '1' : '')} className="size-5 accent-[var(--accent)]" />
+              Chỉ câu đã đánh dấu ⭐{starred ? ` (${starred.length})` : ''}
+            </label>
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[15px]">
+              <input type="checkbox" checked={review} onChange={(e) => setParam('review', e.target.checked ? '1' : '')} className="size-5 accent-[var(--accent)]" />
+              Chỉ câu cần kiểm tra lại
+            </label>
+          </div>
           {hasFilter && (
             <button
               type="button"
@@ -122,7 +133,13 @@ export function QuestionBank() {
       ) : (
         <div className="space-y-3">
           {results.slice(0, limit).map((q) => (
-            <QuestionCard key={q.id} q={q} onTag={(t) => setParam('tag', t)} />
+            <QuestionCard
+              key={q.id}
+              q={q}
+              onTag={(t) => setParam('tag', t)}
+              starred={starred?.includes(q.id)}
+              onStar={starred ? () => setData((d) => toggleStar(d, q.id)) : undefined}
+            />
           ))}
         </div>
       )}

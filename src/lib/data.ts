@@ -3,7 +3,7 @@
 import type { CardState, Grade } from './sm2'
 import { GRADES } from './sm2'
 
-export const DATA_VERSION = 1
+export const DATA_VERSION = 2
 export const BACKUP_APP_ID = 'interview-prep'
 
 export interface ReviewLogEntry {
@@ -11,6 +11,8 @@ export interface ReviewLogEntry {
   id: string
   day: string
   grade: Grade
+  /** Practice-mode answer: counted in progress stats but did not change the SM-2 schedule. */
+  practice?: true
 }
 
 export interface Settings {
@@ -21,6 +23,8 @@ export interface AppData {
   version: typeof DATA_VERSION
   cards: Record<string, CardState>
   reviews: ReviewLogEntry[]
+  /** Question ids the user starred for later review. */
+  starred: string[]
   settings: Settings
 }
 
@@ -28,7 +32,7 @@ export interface AppData {
 export const MAX_REVIEW_LOG = 5000
 
 export function emptyData(): AppData {
-  return { version: DATA_VERSION, cards: {}, reviews: [], settings: { newPerDay: 10 } }
+  return { version: DATA_VERSION, cards: {}, reviews: [], starred: [], settings: { newPerDay: 10 } }
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -51,7 +55,13 @@ function checkCard(v: unknown): v is CardState {
 }
 
 function checkReview(v: unknown): v is ReviewLogEntry {
-  return isObj(v) && typeof v.id === 'string' && isDay(v.day) && GRADES.includes(v.grade as Grade)
+  return (
+    isObj(v) &&
+    typeof v.id === 'string' &&
+    isDay(v.day) &&
+    GRADES.includes(v.grade as Grade) &&
+    (v.practice === undefined || v.practice === true)
+  )
 }
 
 /**
@@ -59,15 +69,17 @@ function checkReview(v: unknown): v is ReviewLogEntry {
  * Older versions are migrated step by step; newer versions are rejected so an
  * old copy of the app never silently drops fields it does not understand.
  */
-export function migrate(raw: unknown): Result<AppData> {
-  if (!isObj(raw)) return { ok: false, error: 'Dữ liệu không phải object JSON.' }
+export function migrate(input: unknown): Result<AppData> {
+  if (!isObj(input)) return { ok: false, error: 'Dữ liệu không phải object JSON.' }
+  let raw: Record<string, unknown> = input
   const version = raw.version
   if (typeof version !== 'number') return { ok: false, error: 'Thiếu trường "version".' }
   if (version > DATA_VERSION)
     return { ok: false, error: `Dữ liệu ở phiên bản ${version}, mới hơn app (phiên bản ${DATA_VERSION}). Hãy cập nhật app.` }
 
-  // Future migrations go here, e.g. `if (version === 1) raw = migrate1to2(raw)`.
-  if (version !== 1) return { ok: false, error: `Không hỗ trợ phiên bản dữ liệu ${version}.` }
+  if (version < 1 || !Number.isInteger(version)) return { ok: false, error: `Không hỗ trợ phiên bản dữ liệu ${version}.` }
+  // v1 → v2: added `starred` and the optional `practice` flag on reviews.
+  if (version === 1) raw = { ...raw, version: 2, starred: [] }
 
   if (!isObj(raw.cards)) return { ok: false, error: '"cards" phải là object.' }
   const cards: Record<string, CardState> = {}
@@ -79,12 +91,16 @@ export function migrate(raw: unknown): Result<AppData> {
   const bad = raw.reviews.findIndex((r) => !checkReview(r))
   if (bad !== -1) return { ok: false, error: `Lượt ôn thứ ${bad + 1} không hợp lệ.` }
 
+  if (!Array.isArray(raw.starred) || raw.starred.some((x) => typeof x !== 'string'))
+    return { ok: false, error: '"starred" phải là mảng id câu hỏi.' }
+  const starred = [...new Set(raw.starred as string[])]
+
   const s = isObj(raw.settings) ? raw.settings : {}
   const newPerDay = isNum(s.newPerDay, 0) ? Math.min(100, Math.round(s.newPerDay)) : emptyData().settings.newPerDay
 
   return {
     ok: true,
-    value: { version: DATA_VERSION, cards, reviews: (raw.reviews as ReviewLogEntry[]).slice(-MAX_REVIEW_LOG), settings: { newPerDay } },
+    value: { version: DATA_VERSION, cards, reviews: (raw.reviews as ReviewLogEntry[]).slice(-MAX_REVIEW_LOG), starred, settings: { newPerDay } },
   }
 }
 
@@ -126,4 +142,15 @@ export function loadData(stored: string | null): { data: AppData; error?: string
 export function recordReview(data: AppData, id: string, grade: Grade, next: CardState, day: string): AppData {
   const reviews = [...data.reviews, { id, day, grade }]
   return { ...data, cards: { ...data.cards, [id]: next }, reviews: reviews.slice(-MAX_REVIEW_LOG) }
+}
+
+/** Log a practice-mode answer without touching the card's SM-2 schedule. */
+export function recordPractice(data: AppData, id: string, grade: Grade, day: string): AppData {
+  const reviews: ReviewLogEntry[] = [...data.reviews, { id, day, grade, practice: true }]
+  return { ...data, reviews: reviews.slice(-MAX_REVIEW_LOG) }
+}
+
+export function toggleStar(data: AppData, id: string): AppData {
+  const starred = data.starred.includes(id) ? data.starred.filter((x) => x !== id) : [...data.starred, id]
+  return { ...data, starred }
 }

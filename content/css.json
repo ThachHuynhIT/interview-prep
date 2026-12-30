@@ -200,5 +200,165 @@
       "https://react.dev/reference/react/useInsertionEffect"
     ],
     "needsReview": false
+  },
+  {
+    "id": "css-logical-properties-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "What are CSS logical properties, and why would you use margin-inline-start instead of margin-left?",
+    "keyPoints": [
+      "Physical properties (top, right, bottom, left, width, height) are tied to the screen; logical properties are tied to the flow of content: the inline axis (the direction text runs) and the block axis (the direction blocks stack)",
+      "The mapping follows writing-mode and direction, so margin-inline-start is the left margin in a left-to-right language and the right margin in a right-to-left language such as Arabic or Hebrew",
+      "Common equivalents: margin-inline / margin-block, padding-inline, inset-inline-start, inline-size / block-size for width / height, and text-align: start / end",
+      "One stylesheet then supports dir=\"rtl\" and vertical writing modes without duplicating rules under [dir=rtl] overrides",
+      "Flexbox and Grid already lay out along logical axes (start / end), so logical spacing stays consistent with them when the direction flips"
+    ],
+    "code": ".card {\n  margin-inline-start: 1rem; /* left in LTR, right in RTL */\n  padding-block: 0.5rem;     /* top and bottom in horizontal text */\n  border-inline-end: 1px solid;\n  inline-size: 20rem;        /* width in horizontal writing modes */\n}",
+    "tags": ["logical-properties", "i18n", "rtl", "writing-mode"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-has-selector-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "What does the :has() pseudo-class make possible, and how do you use other modern selectors such as :is(), :where() and :focus-within?",
+    "keyPoints": [
+      ":has() is a relational pseudo-class: it matches an element when any of its relative selectors match, so you can style a parent based on its children (\".card:has(img)\") or an element based on a following sibling (\"h2:has(+ p)\")",
+      "Typical uses: style a field wrapper when its input is invalid (\".field:has(input:user-invalid)\"), change a card layout when it contains an image, or stop page scrolling while a modal is open (\"html:has(dialog[open])\")",
+      ":has() cannot be nested inside another :has(), and pseudo-elements are not valid inside it",
+      ":is() and :where() shorten repetitive selector lists; :where() always has zero specificity, which suits base or library styles that should be easy to override",
+      ":is() and :where() take a forgiving selector list, so an unsupported selector inside them is ignored instead of invalidating the whole rule; use @supports selector(:has(a)) for progressive enhancement",
+      ":focus-within matches an element when it or any descendant has focus, e.g. to highlight a whole search bar"
+    ],
+    "code": ".field:has(input:user-invalid) {\n  border-color: crimson;\n}\n\nhtml:has(dialog[open]) {\n  overflow: hidden;\n}\n\n:where(.prose) :is(h2, h3) { margin-block-start: 2em; }",
+    "tags": ["selectors", "has", "pseudo-classes"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:has",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:is"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-clamp-fluid-type-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "How would you build fluid typography with clamp()? What accessibility pitfall should you avoid?",
+    "keyPoints": [
+      "clamp(MIN, PREFERRED, MAX) returns the preferred value but never goes below MIN or above MAX; it is equivalent to max(MIN, min(PREFERRED, MAX))",
+      "For fluid type, the preferred value usually mixes a viewport unit with rem, e.g. clamp(1rem, 0.9rem + 1vw, 1.5rem), so text grows smoothly between two bounds without many breakpoints",
+      "Pitfall: a font size based only on vw does not grow when the user zooms or raises the default font size, which can fail WCAG 1.4.4 Resize Text; keeping rem in the bounds and in the preferred value fixes this",
+      "Test at 200% browser zoom: the text should get clearly larger, and line length and line height should stay readable",
+      "clamp() works for any length, such as spacing and widths, and container query units like cqi give component-level fluid sizing"
+    ],
+    "code": "h1 {\n  font-size: clamp(1.75rem, 1.2rem + 2.5vw, 3rem);\n}\n.section {\n  padding-block: clamp(1.5rem, 4vw, 4rem);\n}",
+    "tags": ["clamp", "typography", "responsive", "accessibility"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/clamp",
+      "https://web.dev/articles/min-max-clamp"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-aspect-ratio-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "What does the aspect-ratio property do, and how does it help with responsive media and layout shift?",
+    "keyPoints": [
+      "aspect-ratio: 16 / 9 sets a preferred width-to-height ratio; the browser computes the missing dimension when one of width or height is auto",
+      "It replaces the old padding-top percentage hack (e.g. padding-top: 56.25% for 16:9) used for responsive video and iframe wrappers",
+      "Reserving space before media loads prevents layout shift (CLS); for <img>, setting the width and height attributes gives the browser the ratio automatically",
+      "Combine it with object-fit: cover to fill a fixed-ratio box with an image without distorting it",
+      "If both width and height are set explicitly, the ratio has no effect"
+    ],
+    "code": ".video-embed {\n  width: 100%;\n  aspect-ratio: 16 / 9;\n}\n.avatar {\n  width: 4rem;\n  aspect-ratio: 1;\n  object-fit: cover;\n}",
+    "tags": ["aspect-ratio", "responsive", "cls", "images"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/aspect-ratio"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-subgrid-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "What problem does CSS subgrid solve? Walk through aligning the title, body and footer of cards that sit side by side.",
+    "keyPoints": [
+      "grid-template-rows: subgrid (or grid-template-columns: subgrid) makes a nested grid reuse its parent's tracks instead of defining its own",
+      "Card case: each card spans several parent rows (e.g. grid-row: span 3) and uses subgrid rows, so every card's title, body and footer share the same row tracks",
+      "Items inside the subgrid take part in the parent's track sizing, so the longest title in a row sets the title row height for every card in that row",
+      "A subgrid inherits the parent's gap by default but can override it, and it can use the parent's line names",
+      "Before subgrid, teams used fixed heights, JavaScript height syncing, or display: contents, which removes the element's own box (no background, border or padding)"
+    ],
+    "code": ".cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));\n  gap: 1rem;\n}\n.card {\n  display: grid;\n  grid-row: span 3;            /* title, body, footer */\n  grid-template-rows: subgrid; /* reuse the parent's rows */\n}",
+    "tags": ["grid", "subgrid", "layout"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-nesting-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "How does native CSS nesting work, and how is it different from nesting in Sass?",
+    "keyPoints": [
+      "You can write child rules inside a parent rule in plain CSS; the browser resolves them, so no build step is needed",
+      "The & nesting selector stands for the parent selector: &:hover and &.active attach to the parent, & .child is a descendant, and .theme-dark & puts the parent in a different context",
+      "A nested rule gets the specificity it would have inside :is(), i.e. the most specific selector of the parent list, which can differ from the compiled output of Sass",
+      "Unlike Sass, & is not text substitution, so BEM-style concatenation such as &__title does not work",
+      "At-rules such as @media and @container can be nested inside a style rule",
+      "Keep nesting shallow: deep nesting raises specificity and couples the CSS to the DOM structure"
+    ],
+    "code": ".card {\n  padding: 1rem;\n\n  &:hover { box-shadow: 0 2px 8px #0003; }\n  & .title { font-weight: 600; }\n  .theme-dark & { background: #222; }\n\n  @media (width >= 48rem) { padding: 2rem; }\n}",
+    "tags": ["nesting", "selectors", "sass"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Nesting/Using",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/Nesting_selector"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-cascade-layers-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "How would you introduce cascade layers (@layer) into a large existing codebase that has a CSS reset, a third-party component library and your own component styles?",
+    "keyPoints": [
+      "Declare the layer order once at the top, e.g. @layer reset, vendor, components, utilities; the first declaration fixes the order no matter where the layer blocks appear later",
+      "Put third-party CSS into a low layer with @import url(\"lib.css\") layer(vendor), so its high-specificity selectors lose to your component layer without !important",
+      "Styles that are not in any layer beat all layered styles, so legacy CSS left unlayered keeps winning during the migration; move it into layers step by step",
+      "For !important declarations the order is reversed, so an early layer such as reset can protect critical rules with !important",
+      "Layers can be nested (vendor.base) and revert-layer rolls a property back to the value from earlier layers",
+      "Check how your tooling emits CSS: some frameworks, such as Tailwind CSS v4, already use native layers, so decide where your own layers sit relative to theirs"
+    ],
+    "code": "@layer reset, vendor, components, utilities;\n@import url(\"datepicker.css\") layer(vendor);\n\n@layer components {\n  .btn { padding: 0.5rem 1rem; }\n}",
+    "tags": ["cascade-layers", "cascade", "architecture"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Cascade_layers"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-text-truncation-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "How do you truncate text with an ellipsis on one line, and clamp it to several lines? Why does truncation sometimes fail inside a flex item?",
+    "keyPoints": [
+      "Single line: text-overflow: ellipsis only works together with overflow: hidden and white-space: nowrap on a box with a constrained width",
+      "Multiple lines: display: -webkit-box, -webkit-box-orient: vertical, -webkit-line-clamp: 3 and overflow: hidden; the unprefixed line-clamp property does not yet have wide browser support",
+      "Flex items default to min-width: auto, so they will not shrink below their content; set min-width: 0 on the flex item so the text can shrink and truncate",
+      "overflow: hidden still creates a scroll container, while overflow: clip does not and cannot be scrolled programmatically",
+      "Use overflow-wrap: anywhere (or break-word) to wrap long URLs instead of letting them overflow",
+      "Truncation is only visual: screen readers still read the full text, but sighted users need another way to see it, such as an expand control or a detail view"
+    ],
+    "code": ".one-line {\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.three-lines {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 3;\n  overflow: hidden;\n}",
+    "tags": ["overflow", "text-overflow", "flexbox"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-overflow",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/line-clamp"
+    ],
+    "needsReview": false
   }
 ]

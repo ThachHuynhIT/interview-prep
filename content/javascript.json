@@ -285,5 +285,262 @@
       "https://developer.mozilla.org/en-US/docs/Glossary/Throttle"
     ],
     "needsReview": false
+  },
+  {
+    "id": "js-call-apply-bind-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "What do call, apply and bind do, and when would you use each?",
+    "keyPoints": [
+      "All three let you set `this` explicitly when invoking a regular function",
+      "call invokes the function immediately with arguments listed one by one; apply invokes it immediately with the arguments as an array (or array-like)",
+      "bind does not invoke the function: it returns a new function with `this` (and optionally leading arguments) fixed, which is useful for callbacks and partial application",
+      "A bound function cannot be re-bound: later call, apply or bind cannot change its `this`; when called with new, the bound `this` is ignored",
+      "Arrow functions ignore the thisArg passed to call, apply and bind, because they take `this` from the enclosing scope",
+      "Spread syntax (fn(...args), Math.max(...nums)) now replaces most uses of apply"
+    ],
+    "code": "function greet(greeting, punct) { return `${greeting}, ${this.name}${punct}`; }\nconst user = { name: 'Ana' };\n\ngreet.call(user, 'Hi', '!');       // 'Hi, Ana!'\ngreet.apply(user, ['Hello', '?']); // 'Hello, Ana?'\n\nconst hiAna = greet.bind(user, 'Hi'); // this and first argument fixed\nhiAna('.');                           // 'Hi, Ana.'\nhiAna.call({ name: 'Bo' }, '.');      // still 'Hi, Ana.'",
+    "tags": ["this", "call-apply-bind", "functions"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/call"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-currying-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "What is currying, how is it different from partial application, and where is it useful in real code?",
+    "keyPoints": [
+      "Currying turns a function of n arguments into a chain of single-argument functions: f(a, b, c) becomes f(a)(b)(c)",
+      "Partial application fixes some arguments up front and returns a function that takes the rest; bind with extra arguments is built-in partial application",
+      "Both rely on closures to remember the earlier arguments",
+      "Useful for configured, reusable functions: event handler factories, validators, selectors, logger(level)(message) and composing small functions with map or filter",
+      "A generic curry helper usually relies on fn.length, which only counts parameters before the first default value and excludes rest parameters",
+      "Trade-offs: overuse hurts readability and stack traces, and each step adds a function call"
+    ],
+    "code": "const curry = (fn) => function curried(...args) {\n  return args.length >= fn.length\n    ? fn.apply(this, args)\n    : (...more) => curried.apply(this, [...args, ...more]);\n};\nconst add3 = curry((a, b, c) => a + b + c);\nadd3(1)(2)(3); // 6\nadd3(1, 2)(3); // 6\n\n// React: a handler factory (partial application with a closure)\nconst onFieldChange = (field) => (e) =>\n  setForm((form) => ({ ...form, [field]: e.target.value }));\n// <input onChange={onFieldChange('email')} />",
+    "tags": [
+      "currying",
+      "partial-application",
+      "closure",
+      "functional-programming"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/length",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-symbols-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "What are Symbols in JavaScript, what are they used for, and what are well-known symbols?",
+    "keyPoints": [
+      "Symbol() creates a unique primitive value; two symbols with the same description are never equal",
+      "Symbols are used as property keys that cannot collide with string keys, for example to attach metadata to objects",
+      "Symbol-keyed properties are skipped by for...in, Object.keys and JSON.stringify, but they are not private: Object.getOwnPropertySymbols and Reflect.ownKeys reveal them",
+      "Symbol.for(key) uses a global registry, so the same key returns the same symbol across modules and realms",
+      "Well-known symbols customize language behavior: Symbol.iterator (for...of and spread), Symbol.asyncIterator, Symbol.toPrimitive, Symbol.hasInstance and Symbol.toStringTag",
+      "Symbol is not a constructor: new Symbol() throws a TypeError"
+    ],
+    "code": "const id = Symbol('id');\nconst user = { name: 'Ana', [id]: 42 };\nObject.keys(user);     // ['name']\nJSON.stringify(user);  // '{\"name\":\"Ana\"}'\nSymbol('x') === Symbol('x');         // false\nSymbol.for('x') === Symbol.for('x'); // true\n\nclass Range {\n  constructor(n) { this.n = n; }\n  *[Symbol.iterator]() { for (let i = 0; i < this.n; i++) yield i; }\n}\n[...new Range(3)]; // [0, 1, 2]",
+    "tags": ["symbol", "iterators", "objects"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/iterator"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-weakmap-weakref-01",
+    "topic": "javascript",
+    "level": "senior",
+    "question": "What are WeakMap, WeakSet, WeakRef and FinalizationRegistry? When would you use them, and what are the caveats?",
+    "keyPoints": [
+      "WeakMap and WeakSet hold their keys weakly: an entry does not keep its key alive, so the key can be garbage collected when nothing else references it",
+      "Keys must be objects or non-registered symbols, and the collections are not iterable and have no size, because their contents depend on GC timing",
+      "Typical uses: attaching private data or metadata to objects you do not own (DOM nodes, library objects) and memoization caches keyed by object without leaking memory",
+      "WeakRef holds a weak reference to one object; deref() returns the object or undefined once it has been collected",
+      "FinalizationRegistry registers a cleanup callback that may run after a registered object is collected",
+      "GC timing is non-deterministic and finalizers may never run, so never rely on them for correctness; MDN advises avoiding WeakRef where possible"
+    ],
+    "code": "const layoutCache = new WeakMap();\nfunction getLayout(node) {\n  if (!layoutCache.has(node)) layoutCache.set(node, measure(node));\n  return layoutCache.get(node);\n}\n// When the node is removed and nothing else references it,\n// its cache entry can be garbage collected too.\n\nconst ref = new WeakRef(bigObject);\nconst obj = ref.deref(); // the object, or undefined if it was collected\n\nconst registry = new FinalizationRegistry((key) => console.log(`${key} collected`));\nregistry.register(bigObject, 'bigObject'); // callback may run later, or never",
+    "tags": ["weakmap", "weakref", "garbage-collection", "memory"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakRef"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-proxy-reflect-01",
+    "topic": "javascript",
+    "level": "senior",
+    "question": "What are Proxy and Reflect, and what are realistic use cases and pitfalls of Proxy?",
+    "keyPoints": [
+      "A Proxy wraps a target object and intercepts fundamental operations through handler traps such as get, set, has, deleteProperty, apply and construct",
+      "Reflect has methods with the same names and arguments as the traps, so a trap can forward the default behavior, e.g. Reflect.get(target, key, receiver)",
+      "Forwarding the receiver keeps getters and inheritance correct; a set trap that returns false causes a TypeError in strict-mode code",
+      "Use cases: reactivity systems (Vue 3, MobX, Immer drafts), validation, logging and tracing, default values and test doubles",
+      "Pitfalls: overhead on hot paths, the proxy is a different identity from its target, and objects with internal slots or private fields (Map, Date, #fields) break unless methods are bound to the target",
+      "Traps must respect invariants, for example they cannot report a non-configurable own property as missing"
+    ],
+    "code": "const user = new Proxy({ age: 30 }, {\n  get(target, key, receiver) {\n    console.log(`read ${String(key)}`);\n    return Reflect.get(target, key, receiver);\n  },\n  set(target, key, value, receiver) {\n    if (key === 'age' && !Number.isInteger(value)) {\n      throw new TypeError('age must be an integer');\n    }\n    return Reflect.set(target, key, value, receiver); // returns true on success\n  },\n});\nuser.age = 31;    // ok\nuser.age = 'old'; // TypeError",
+    "tags": ["proxy", "reflect", "metaprogramming"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Reflect"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-getters-setters-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "What are getters and setters in JavaScript, and how do property descriptors relate to them?",
+    "keyPoints": [
+      "get and set define accessor properties: reading runs the getter and assigning runs the setter, while callers use normal property syntax",
+      "Good for computed values (fullName), validation on assignment, and keeping a stable public API while the internals change",
+      "Every property has a descriptor: data properties have value and writable, accessor properties have get and set, and both have enumerable and configurable",
+      "Object.defineProperty and Object.getOwnPropertyDescriptor work with descriptors; defineProperty defaults writable, enumerable and configurable to false",
+      "Pitfalls: a setter that assigns to its own property name recurses forever, and writing to a getter-only property is ignored in sloppy mode but throws a TypeError in strict mode",
+      "Keep getters cheap and free of side effects; combine them with private class fields (#value) for real encapsulation"
+    ],
+    "code": "class Temperature {\n  #celsius = 0;\n  get fahrenheit() { return this.#celsius * 9 / 5 + 32; }\n  set fahrenheit(f) {\n    if (typeof f !== 'number') throw new TypeError('number expected');\n    this.#celsius = (f - 32) * 5 / 9;\n  }\n}\nconst t = new Temperature();\nt.fahrenheit = 212; // runs the setter\nt.fahrenheit;       // 212, runs the getter\n\nconst obj = {};\nObject.defineProperty(obj, 'id', { value: 1 }); // not writable, enumerable or configurable",
+    "tags": ["getters-setters", "property-descriptors", "classes"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/get",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/defineProperty"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-optional-chaining-nullish-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "Explain optional chaining (?.) and nullish coalescing (??). How is ?? different from ||?",
+    "keyPoints": [
+      "?. short-circuits and returns undefined when the value on its left is null or undefined, instead of throwing a TypeError",
+      "It works for properties (a?.b), computed access (a?.[key]) and calls (fn?.()), and the rest of the chain is skipped once it short-circuits",
+      "?? returns the right side only when the left side is null or undefined; || falls back on any falsy value, including 0, '' and false",
+      "So count ?? 10 keeps 0 while count || 10 replaces it, a common bug with numeric inputs and empty strings",
+      "Logical assignment: a ??= b assigns only when a is nullish; ||= and &&= are the falsy and truthy versions",
+      "?? cannot be mixed with || or && without parentheses (SyntaxError); do not use ?. to hide data that should never be missing"
+    ],
+    "code": "const settings = { volume: 0, title: '' };\nsettings.volume || 50;         // 50 (bug: 0 is a valid value)\nsettings.volume ?? 50;         // 0\nsettings.title ?? 'Untitled';  // ''\n\nuser?.address?.city;   // undefined instead of a TypeError\ncallbacks.onDone?.();  // calls only if onDone is defined\nitems?.[index];        // optional computed access\n\noptions.retries ??= 3; // assign only if null or undefined",
+    "tags": ["optional-chaining", "nullish-coalescing", "operators"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-structured-clone-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "How do you deep copy an object in JavaScript? Compare spread, JSON.parse(JSON.stringify()) and structuredClone.",
+    "keyPoints": [
+      "Spread ({ ...obj }) and Object.assign make shallow copies: nested objects are still shared",
+      "A JSON round trip drops undefined, functions and symbols, turns Dates into strings, Maps and Sets into {}, NaN and Infinity into null, and throws on circular references and BigInt",
+      "structuredClone uses the structured clone algorithm: it deep copies Date, Map, Set, RegExp, ArrayBuffer, typed arrays and Error objects, and it preserves circular references",
+      "structuredClone throws a DataCloneError for functions and DOM nodes, does not keep class prototypes (instances come back as plain objects) and does not preserve property descriptors, getters or setters",
+      "It accepts a transfer option to move ArrayBuffers instead of copying them; postMessage and IndexedDB use the same algorithm",
+      "In React state you rarely need a deep clone: copy only the path you change"
+    ],
+    "code": "const original = { date: new Date(0), tags: new Set(['a']), nested: { n: 1 } };\noriginal.self = original; // circular reference\n\nconst shallow = { ...original };\nshallow.nested === original.nested; // true, nested object is shared\n\nJSON.parse(JSON.stringify({ date: new Date(0) })); // { date: '1970-01-01T00:00:00.000Z' }\n\nconst deep = structuredClone(original);\ndeep.nested === original.nested; // false\ndeep.date instanceof Date;        // true\ndeep.tags.has('a');               // true\ndeep.self === deep;               // true, cycle preserved\nstructuredClone({ fn() {} });     // throws DataCloneError",
+    "tags": ["deep-copy", "structured-clone", "immutability"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-array-methods-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "Walk through reduce, flatMap and the newer non-mutating array methods such as toSorted. Which array methods mutate, and why does that matter?",
+    "keyPoints": [
+      "reduce folds an array into one value with an accumulator; always pass an initial value, because reduce on an empty array without one throws a TypeError",
+      "flatMap maps each element and flattens the result by one level, so returning [] or [x] lets you map and filter in one pass",
+      "sort, reverse, splice, fill, copyWithin and push/pop/shift/unshift mutate the original array, which breaks React state updates and shared data",
+      "ES2023 added copying versions: toSorted, toReversed, toSpliced and with(index, value) return a new array",
+      "sort without a comparator compares elements as strings, so [10, 9, 1] sorts to [1, 10, 9]; use (a, b) => a - b for numbers",
+      "Array sorting is required to be stable since ES2019; prefer readable map and filter chains over clever reduce code"
+    ],
+    "code": "const nums = [10, 9, 1];\nnums.toSorted();                // [1, 10, 9] (compared as strings)\nnums.toSorted((a, b) => a - b); // [1, 9, 10]; nums is unchanged\nnums.sort((a, b) => a - b);     // sorts nums in place and returns it\n\nconst total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);\n\nconst allTags = posts.flatMap((post) => post.tags);              // map + flatten\nconst doubledEvens = nums.flatMap((n) => (n % 2 ? [] : [n * 2])); // map + filter\n\nconst nextTodos = todos.with(2, { ...todos[2], done: true });     // copy with one item replaced",
+    "tags": ["arrays", "reduce", "immutability", "es2023"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-date-intl-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "What are common pitfalls with the Date object, and how do you format dates, numbers and currencies correctly for different locales?",
+    "keyPoints": [
+      "A Date holds a single timestamp (milliseconds since the Unix epoch, in UTC) and its getters show it in the user's local time zone; months are zero-based",
+      "Parsing is a trap: date-only ISO strings like '2024-03-10' are parsed as UTC, date-time strings without an offset as local time, and non-ISO formats are implementation-defined",
+      "Date objects are mutable (setDate and friends change them in place), and DST and time zones make manual date arithmetic error-prone",
+      "Use Intl for display: Intl.DateTimeFormat (with a timeZone option), Intl.NumberFormat (currency, percent, compact), Intl.RelativeTimeFormat and Intl.PluralRules; reuse formatter instances in hot paths",
+      "Exchange and store dates as ISO 8601 strings with an offset (or UTC timestamps) and format only at the edge for the user's locale",
+      "Temporal is the modern replacement with immutable, time-zone-aware types; MDN lists it as Baseline 2026, so check your support targets before relying on it without a polyfill"
+    ],
+    "code": "new Date(2024, 0, 31);         // 31 January 2024 (month index 0)\nnew Date('2024-03-10');        // midnight UTC\nnew Date('2024-03-10T00:00');  // midnight in the local time zone\n\nconst price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });\nprice.format(1500000);\n\nconst dateFmt = new Intl.DateTimeFormat('en-US', {\n  dateStyle: 'medium',\n  timeZone: 'Asia/Ho_Chi_Minh',\n});\ndateFmt.format(new Date());\n\nnew Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-1, 'day'); // 'yesterday'",
+    "tags": ["date", "intl", "i18n", "temporal"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-custom-errors-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "What built-in error types does JavaScript have, and how do you create and use custom error classes?",
+    "keyPoints": [
+      "Built-in types include Error, TypeError, RangeError, SyntaxError, ReferenceError, URIError, EvalError and AggregateError (used by Promise.any)",
+      "Extend Error for domain errors such as an HttpError with a status, set name, and add structured fields instead of encoding data in the message",
+      "Pass { cause } as the second constructor argument to wrap a lower-level error without losing the original error and its stack",
+      "Check errors with instanceof or a discriminating field such as name or code; anything can be thrown, so treat the caught value as unknown (TypeScript does with useUnknownInCatchVariables)",
+      "Always throw Error objects rather than strings so you get a stack trace, and never swallow errors silently: log, rethrow or turn them into UI state",
+      "Custom classes do not survive JSON serialization (for example an API error response), so send a plain shape such as { code, message } and rebuild it on the client"
+    ],
+    "code": "class HttpError extends Error {\n  name = 'HttpError'; // shows up in stack traces and logs\n  constructor(status, message, options) { super(message, options); this.status = status; }\n}\nasync function getUser(id) {\n  const res = await fetch(`/api/users/${id}`);\n  if (!res.ok) throw new HttpError(res.status, `GET user ${id} failed`);\n  return res.json();\n}\ntry { await getUser(1); } catch (err) {\n  if (err instanceof HttpError && err.status === 404) showNotFound();\n  else throw new Error('Could not load user', { cause: err }); // keep the original\n}",
+    "tags": ["errors", "error-handling", "classes"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-tagged-templates-01",
+    "topic": "javascript",
+    "level": "senior",
+    "question": "What are tagged template literals, how does the tag function receive its arguments, and where are they used in practice?",
+    "keyPoints": [
+      "A tag is a function called with an array of the literal string parts, followed by each interpolated value as a separate argument",
+      "The strings array always has one more element than there are values; strings.raw holds the raw text without escape processing, which is what String.raw returns",
+      "The strings array and its raw property are frozen, and the same array object is passed each time the same tagged template is evaluated, so libraries can cache work per template",
+      "A tag can return anything, not just a string: a DOM fragment, a query object or a parsed AST",
+      "Real uses: CSS-in-JS (styled-components, Emotion), GraphQL documents (gql), lit-html templates, i18n, and HTML or SQL builders that escape or parameterize values instead of concatenating them",
+      "Since ES2018, tagged templates may contain invalid escape sequences (the cooked string is undefined), which helps embedded languages such as LaTeX"
+    ],
+    "code": "function html(strings, ...values) {\n  const escape = (v) => String(v).replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`);\n  return strings.reduce(\n    (out, str, i) => out + str + (i < values.length ? escape(values[i]) : ''),\n    '',\n  );\n}\nconst name = '<img src=x onerror=alert(1)>';\nhtml`<p>Hello ${name}</p>`; // the value is escaped, the literal markup is kept\n\nString.raw`C:\\new\\table`; // backslashes kept as typed, no escape processing",
+    "tags": ["template-literals", "tagged-templates", "security"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/raw"
+    ],
+    "needsReview": false
   }
 ]

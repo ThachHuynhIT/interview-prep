@@ -246,5 +246,206 @@
       "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest"
     ],
     "needsReview": false
+  },
+  {
+    "id": "sec-subresource-integrity-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "What is Subresource Integrity (SRI), and how do you use it when loading a script or stylesheet from a CDN?",
+    "keyPoints": [
+      "SRI lets you put a cryptographic hash of the expected file in the integrity attribute of <script> or <link rel=\"stylesheet\">",
+      "The browser hashes the downloaded file and refuses to execute or apply it if the hash does not match, protecting you if the CDN or file is tampered with",
+      "The value is an algorithm prefix plus a base64 digest; allowed prefixes are sha256, sha384 and sha512",
+      "For cross-origin resources add crossorigin=\"anonymous\", and the CDN must send CORS headers, otherwise the check fails and the resource is blocked",
+      "Pin an exact version URL; a URL whose content changes (for example a 'latest' alias) will break as soon as the file changes",
+      "Generate hashes in your build or with a CLI rather than by hand, and regenerate them when you upgrade the dependency"
+    ],
+    "code": "<script\n  src=\"https://cdn.example.com/lib@4.2.1/lib.min.js\"\n  integrity=\"sha384-<base64-digest-of-the-file>\"\n  crossorigin=\"anonymous\"\n></script>",
+    "tags": [
+      "sri",
+      "subresource-integrity",
+      "cdn",
+      "supply-chain"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-trusted-types-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "What are Trusted Types, and how do they help prevent DOM-based XSS in a large frontend codebase?",
+    "keyPoints": [
+      "DOM XSS happens when untrusted strings reach injection sinks such as innerHTML, outerHTML, document.write, eval or a script element's src",
+      "With the CSP directive require-trusted-types-for 'script', those sinks reject plain strings and only accept TrustedHTML, TrustedScript or TrustedScriptURL objects",
+      "Trusted objects are created only by named policies registered with trustedTypes.createPolicy, so sanitization lives in a few small, reviewable places (for example a policy that runs DOMPurify)",
+      "The trusted-types CSP directive allowlists which policy names may be created, stopping arbitrary code from minting its own policy",
+      "Roll out with Content-Security-Policy-Report-Only to collect violations from your code and third-party libraries before enforcing; a 'default' policy can act as a fallback for legacy call sites",
+      "MDN marks the API Baseline 2026, so older browsers still lack it; it is defense in depth on top of output encoding and React's escaping, not a replacement"
+    ],
+    "code": "// CSP: require-trusted-types-for 'script'; trusted-types sanitize-html\nconst policy = trustedTypes.createPolicy('sanitize-html', {\n  createHTML: (input) => DOMPurify.sanitize(input),\n})\nel.innerHTML = policy.createHTML(userHtml) // a plain string here would throw",
+    "tags": [
+      "trusted-types",
+      "dom-xss",
+      "csp",
+      "xss"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-iframe-sandbox-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "How does the iframe sandbox attribute work, and when would you use it?",
+    "keyPoints": [
+      "An empty sandbox attribute applies every restriction: no scripts, no form submission, no popups, no top-level navigation, and the content is treated as a unique opaque origin",
+      "Re-enable only what is needed with tokens such as allow-scripts, allow-forms, allow-popups or allow-same-origin",
+      "Never combine allow-scripts and allow-same-origin for content from your own origin: the framed page could then remove its own sandbox attribute",
+      "Typical uses: rendering user-generated HTML, email or document previews, code playgrounds and untrusted third-party widgets, ideally served from a separate origin",
+      "sandbox limits what the embedded page can do; frame-ancestors / X-Frame-Options control who may embed your page, and the allow attribute delegates feature permissions",
+      "A CSP sandbox directive can apply similar restrictions to a document served directly"
+    ],
+    "code": "<!-- Scripts may run, but in an opaque origin: no access to our cookies or DOM -->\n<iframe\n  src=\"https://preview.example-usercontent.com/123\"\n  sandbox=\"allow-scripts\"\n  title=\"User submission preview\"\n></iframe>",
+    "tags": [
+      "iframe",
+      "sandbox",
+      "isolation",
+      "untrusted-content"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-postmessage-origin-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "A security review flags the window.postMessage handler that talks to your embedded widget. What validation mistakes are common, and how do you fix them?",
+    "keyPoints": [
+      "postMessage deliberately crosses origins, so any window that holds a reference to yours (an embedder, a popup, an attacker page) can send it messages; the listener is an untrusted entry point",
+      "When sending anything sensitive, pass the exact target origin instead of '*', so the message is not delivered if the window has navigated elsewhere",
+      "In the message listener, compare event.origin against an allowlist with exact string equality; checks like includes or startsWith can be bypassed by attacker domains",
+      "Also check event.source is the window you expect, and treat event.data as untrusted input: validate its shape and never pass it to innerHTML or eval",
+      "Remove listeners when they are no longer needed, and do not expose generic 'run this action' messages that let any embedder drive your app"
+    ],
+    "code": "const ALLOWED = new Set(['https://widget.example.com'])\nwindow.addEventListener('message', (event) => {\n  if (!ALLOWED.has(event.origin) || event.source !== frame.contentWindow) return\n  if (typeof event.data?.type !== 'string') return\n  handleWidgetMessage(event.data)\n})\nframe.contentWindow?.postMessage({ type: 'init' }, 'https://widget.example.com')",
+    "tags": [
+      "postmessage",
+      "cross-origin",
+      "iframe",
+      "origin-validation"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-prototype-pollution-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "What is prototype pollution in JavaScript, how does it happen, and how do you prevent it?",
+    "keyPoints": [
+      "An attacker supplies keys such as __proto__ or constructor.prototype that an unsafe recursive merge, clone or path-setter writes onto Object.prototype",
+      "Every object then inherits the injected property, which can bypass checks (if (options.isAdmin)), change library behaviour, cause denial of service, or act as a gadget for XSS in the browser and code execution in Node",
+      "Common sources are deep-merge utilities, query-string or form parsers that build nested objects, and merging JSON.parse output into existing objects",
+      "Prevent it by rejecting __proto__, constructor and prototype keys in merge or set logic, and validating input against a schema",
+      "Use Map or Object.create(null) for dictionaries keyed by user input, and Object.hasOwn instead of relying on inherited properties",
+      "Keep dependencies updated, since several popular utility libraries have shipped prototype pollution fixes; freezing Object.prototype is a hardening option that may break some libraries"
+    ],
+    "code": "function naiveDeepMerge(target: any, source: any) {\n  for (const key in source) {\n    if (source[key] && typeof source[key] === 'object') {\n      target[key] ??= {}\n      naiveDeepMerge(target[key], source[key])\n    } else target[key] = source[key]\n  }\n  return target\n}\nconst payload = JSON.parse('{\"__proto__\": {\"isAdmin\": true}}')\nnaiveDeepMerge({}, payload) // target.__proto__ is Object.prototype\nconsole.log(({} as any).isAdmin) // true: every object is affected",
+    "tags": [
+      "prototype-pollution",
+      "javascript",
+      "input-validation",
+      "injection"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Prototype_pollution",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-https-hsts-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "Why must a web app be served over HTTPS, and what does the Strict-Transport-Security (HSTS) header add?",
+    "keyPoints": [
+      "HTTPS (HTTP over TLS) gives confidentiality, integrity and server authentication, so networks in between cannot read or modify pages, scripts or cookies",
+      "Many modern APIs require a secure context, for example service workers, and browsers block or upgrade mixed content on HTTPS pages",
+      "HSTS (Strict-Transport-Security: max-age=...; includeSubDomains) tells the browser to use only HTTPS for that host for max-age seconds, upgrading http:// requests automatically",
+      "With HSTS, users can no longer click through certificate errors, which blocks SSL-stripping and many man-in-the-middle tricks",
+      "The header is only honored over HTTPS and only after a first visit, so the very first request can still be attacked; the preload directive and browser preload lists close that gap",
+      "Roll out with a short max-age first, then increase it; includeSubDomains and preload are hard to undo, so make sure every subdomain supports HTTPS"
+    ],
+    "tags": [
+      "https",
+      "hsts",
+      "tls",
+      "transport-security"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security",
+      "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-permissions-policy-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "What is Permissions-Policy, and how would you use it to limit what your page and embedded third-party content can do?",
+    "keyPoints": [
+      "Permissions-Policy is an HTTP header that controls which powerful browser features (camera, microphone, geolocation, fullscreen, payment and more) the page and its iframes may use",
+      "Each directive takes an allowlist: () disables the feature everywhere, self allows only same-origin, and specific origins can be listed",
+      "The iframe allow attribute delegates a feature to a particular frame, but only within what the parent document's policy permits",
+      "It applies least privilege: a compromised third-party script or embed cannot use a feature you have disabled, and the user is never even prompted",
+      "It is different from the Permissions API and user prompts: the policy decides whether a feature can be requested at all; it replaced the older Feature-Policy header",
+      "Browser support varies by engine and by feature, so treat it as defense in depth and check compatibility for the directives you rely on"
+    ],
+    "code": "Permissions-Policy: camera=(), microphone=(), geolocation=(self \"https://maps.example.com\")\n\n<iframe src=\"https://maps.example.com/embed\" allow=\"geolocation\"></iframe>",
+    "tags": [
+      "permissions-policy",
+      "http-headers",
+      "least-privilege",
+      "iframe"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Permissions_Policy",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-input-validation-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "Is client-side form validation enough? How should input validation be split between the client and the server?",
+    "keyPoints": [
+      "Client-side validation (required, type=email, pattern, min/max, the Constraint Validation API or a schema library) is for user experience: fast, specific feedback",
+      "It is not a security control: anyone can bypass it with DevTools, a modified client or a direct HTTP request, so the server must validate every input again",
+      "Server validation checks type, length, range, format and business rules, and authorization (can this user change this record?), preferring allowlists over denylists",
+      "Sharing a schema between client and server (for example in a TypeScript monorepo) keeps the rules consistent without trusting the client",
+      "Validation does not replace output encoding or parameterized queries; you still encode or escape data at each sink",
+      "Make client errors accessible: associate messages with fields and announce them, not just a red border"
+    ],
+    "tags": [
+      "input-validation",
+      "forms",
+      "server-side-validation",
+      "defense-in-depth"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"
+    ],
+    "needsReview": false
   }
 ]
