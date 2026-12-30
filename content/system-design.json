@@ -1,0 +1,192 @@
+[
+  {
+    "id": "sd-autocomplete-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "How would you design a search autocomplete (typeahead) component on the frontend?",
+    "keyPoints": [
+      "Requirements: suggestions as the user types, keyboard and screen reader support, fast perceived response, a minimum query length before searching",
+      "Components: input with role=\"combobox\", a listbox popup of options, highlighted match text, empty / loading / error states",
+      "Data flow: debounce input, cancel or ignore stale requests (AbortController or a request id) so out-of-order responses never overwrite newer results",
+      "Performance: cache results per query in memory, limit the number of suggestions rendered, avoid re-rendering the whole page on each keystroke",
+      "Edge cases: arrow keys / Enter / Escape behaviour, aria-activedescendant for the active option, IME composition, network failure, no results"
+    ],
+    "code": "let controller;\nasync function search(q) {\n  controller?.abort(); // cancel the previous request\n  controller = new AbortController();\n  try {\n    const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal: controller.signal });\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    render(await res.json());\n  } catch (e) {\n    if (e.name !== 'AbortError') showError(e);\n  }\n}",
+    "tags": ["autocomplete", "debounce", "abort-controller", "accessibility", "combobox"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-infinite-feed-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "Design an infinite-scrolling news feed. What are the key frontend decisions?",
+    "keyPoints": [
+      "Requirements: load more items as the user scrolls, show new posts without jumping the scroll position, keep scroll position when navigating back",
+      "Components: feed list, item cards, a sentinel element observed with IntersectionObserver, skeleton loaders, a \"new posts\" banner",
+      "Data flow: cursor-based pagination (stable under inserts, unlike offset), append pages to a normalized store, deduplicate items by id",
+      "Performance: virtualize long lists so only visible rows are in the DOM, lazy-load images with reserved dimensions to avoid layout shift, prefetch the next page early",
+      "Edge cases: end of feed, failed page with a retry button, deleted or updated items, scroll restoration, accessible loading announcements and a way to reach the footer"
+    ],
+    "tags": ["infinite-scroll", "pagination", "intersection-observer", "virtualization"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API",
+      "https://web.dev/articles/virtualize-long-lists-react-window"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-live-dashboard-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "How would you design a dashboard that displays live, frequently updating data such as metrics or prices?",
+    "keyPoints": [
+      "Requirements: update frequency, acceptable staleness, number of widgets and data points, whether the client only reads or also sends data",
+      "Components: transport (WebSocket for two-way, Server-Sent Events for server-to-client, polling as a simple fallback), a store keyed by entity, chart widgets",
+      "Data flow: load an initial snapshot over HTTP, then apply deltas from the stream; subscribe only to what visible widgets need",
+      "Performance: batch or throttle UI updates (e.g. once per animation frame) instead of rendering every message, use canvas-based charts for many points, move heavy aggregation to a Web Worker",
+      "Edge cases: reconnect with exponential backoff and resync after a gap, show a stale / disconnected indicator, pause or slow updates when the tab is hidden"
+    ],
+    "tags": ["realtime", "websocket", "server-sent-events", "dashboard", "throttling"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/EventSource"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-design-system-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "You are asked to build a design system / component library used by several product teams. How do you approach it?",
+    "keyPoints": [
+      "Requirements: who consumes it (frameworks, apps), theming and brand needs, accessibility baseline, how teams will adopt and upgrade",
+      "Components: design tokens (color, spacing, typography) exposed as CSS custom properties, low-level primitives, composite components built from them",
+      "Data flow / API design: composition over large prop lists, controlled and uncontrolled modes, consistent naming, expose refs to the underlying DOM element (ref as a prop in React 19, forwardRef in older versions) and pass through extra props",
+      "Performance: tree-shakeable ESM builds, no heavy runtime dependencies, avoid forcing a global CSS reset on consumers",
+      "Edge cases: semantic versioning with changelogs and codemods for breaking changes, documentation and live examples, accessibility and visual regression tests"
+    ],
+    "tags": ["design-system", "component-library", "design-tokens", "api-design"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties",
+      "https://www.w3.org/WAI/ARIA/apg/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-state-architecture-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "How do you decide where state lives in a large React application?",
+    "keyPoints": [
+      "Requirements: classify state first: server cache, URL state (filters, page, tab), global client state (auth, theme), local UI state, form state",
+      "Components: a server-cache library (e.g. TanStack Query / SWR) for remote data, the URL for shareable state, a small global store or context only for truly global client state",
+      "Data flow: colocate state as close as possible to where it is used, lift it only when siblings need it, derive values instead of storing duplicates",
+      "Performance: context re-renders every consumer when its value changes, so split contexts or use a store with selectors for frequently changing values",
+      "Edge cases: avoid copying server data into a client store (it goes stale), keep a single source of truth, plan for reset on logout"
+    ],
+    "tags": ["state-management", "react", "architecture", "server-state"],
+    "sources": [
+      "https://react.dev/learn/managing-state",
+      "https://react.dev/learn/choosing-the-state-structure"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-offline-first-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "Design an offline-first web app (for example a notes or field-data app). What does the architecture look like?",
+    "keyPoints": [
+      "Requirements: which features must work offline, how much data is stored locally, acceptable conflict behaviour when two devices edit the same record",
+      "Components: a service worker caching the app shell and static assets, IndexedDB for structured data, an outbox queue of pending mutations",
+      "Data flow: read from the local database first and render immediately, write locally then sync the outbox when connectivity returns (Background Sync where supported, otherwise on next load / online event)",
+      "Performance: cache versioning and cleanup on service worker activate, incremental sync using timestamps or change tokens instead of full downloads",
+      "Edge cases: conflict resolution (last-write-wins, per-field merge, or server-side merge), navigator.onLine only signals a network interface not real connectivity, storage quota and eviction (request persistent storage)"
+    ],
+    "tags": ["offline-first", "service-worker", "indexeddb", "sync", "pwa"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-i18n-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "How would you add internationalization (i18n) to an existing frontend app?",
+    "keyPoints": [
+      "Requirements: target locales, right-to-left languages, how translators deliver strings, whether the locale is in the URL",
+      "Components: translation files keyed by message id, an i18n library using ICU-style messages for plurals and variables, Intl APIs for dates, numbers and currency",
+      "Data flow: detect locale (URL, user setting, Accept-Language), set the lang attribute on html, lazy-load only the active locale bundle",
+      "Performance: split translations per locale and per route, avoid shipping every language in the main bundle",
+      "Edge cases: never build sentences by string concatenation, plural rules differ per language (Intl.PluralRules), text expansion breaks fixed-width layouts, RTL needs dir=\"rtl\" and CSS logical properties"
+    ],
+    "tags": ["i18n", "intl", "localization", "rtl"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-error-loading-monitoring-01",
+    "topic": "system-design",
+    "level": "junior",
+    "question": "How do you design loading and error states in a React app, and how do you know when things break in production?",
+    "keyPoints": [
+      "Requirements: every async view has loading, empty, error and success states; users can recover (retry, go back) without a full reload",
+      "Components: skeletons for content layout, error boundaries around independent sections, Suspense boundaries for loading, toast or inline errors for actions",
+      "Data flow: error boundaries catch errors thrown while rendering the tree below them, not errors in event handlers, timers or plain async code, so handle those explicitly and surface them in state",
+      "Performance: avoid spinner flashes for fast responses, keep previous data visible while refetching, measure real-user Core Web Vitals",
+      "Edge cases / monitoring: report errors with source maps and context (route, release, user action), capture window error and unhandledrejection events, set alerts on error rate"
+    ],
+    "tags": ["error-handling", "loading-states", "error-boundary", "suspense", "monitoring"],
+    "sources": [
+      "https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary",
+      "https://react.dev/reference/react/Suspense"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-micro-frontends-01",
+    "topic": "system-design",
+    "level": "senior",
+    "question": "What are the trade-offs of a micro-frontend architecture, and when would you recommend it?",
+    "keyPoints": [
+      "Requirements: it solves an organizational problem (many teams needing independent releases), not a technical one; for a single team a modular monolith is usually simpler",
+      "Components: composition options include build-time packages, runtime composition (e.g. Module Federation), iframes for strong isolation, or Web Components as a framework-neutral boundary",
+      "Data flow: keep each micro-frontend owning its own data; communicate through the URL, custom events or a thin shared contract rather than a shared global store",
+      "Performance: risk of duplicated framework bundles and larger downloads; share core dependencies carefully and watch for version skew",
+      "Edge cases: inconsistent UX without a shared design system, cross-app routing and auth, integration testing across independently deployed pieces"
+    ],
+    "tags": ["micro-frontends", "architecture", "trade-offs", "web-components"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_components"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sd-api-caching-swr-01",
+    "topic": "system-design",
+    "level": "mid",
+    "question": "How would you design the API layer and client-side caching for a frontend app? Explain stale-while-revalidate.",
+    "keyPoints": [
+      "Requirements: typed requests and responses, consistent error handling, auth token handling, caching that keeps the UI fast but correct",
+      "Components: one fetch wrapper (base URL, headers, error normalization, retries for idempotent requests) plus a query cache keyed by request parameters",
+      "Data flow: stale-while-revalidate means return the cached (possibly stale) value immediately, then refetch in the background and update the UI; the HTTP Cache-Control stale-while-revalidate directive applies the same idea at the HTTP cache level",
+      "Performance: deduplicate identical in-flight requests, set a stale time per resource, prefetch likely next data",
+      "Edge cases: invalidate or update related queries after mutations, optimistic updates with rollback on failure, race conditions when parameters change quickly"
+    ],
+    "tags": ["api-layer", "caching", "stale-while-revalidate", "data-fetching"],
+    "sources": [
+      "https://web.dev/articles/stale-while-revalidate",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"
+    ],
+    "needsReview": false
+  }
+]

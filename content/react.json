@@ -1,0 +1,335 @@
+[
+  {
+    "id": "react-render-commit-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "Walk me through what happens between calling setState and the user seeing the update. What are the render and commit phases?",
+    "keyPoints": [
+      "A render is triggered by the initial mount or by a state update in the component (or one of its ancestors)",
+      "Render phase: React calls your components to work out what the UI should look like and compares the result with the previous render. It must be pure, with no side effects, because React may call it more than once (Strict Mode calls it twice in development, and concurrent rendering can pause or throw away a render)",
+      "Commit phase: React applies only the DOM changes that are needed, synchronously, then attaches refs and runs layout effects",
+      "The browser paints after the commit, and useEffect callbacks usually run after that paint",
+      "A re-render does not always change the DOM: if the output is the same, React leaves the DOM alone"
+    ],
+    "tags": [
+      "rendering",
+      "commit-phase",
+      "reconciliation"
+    ],
+    "sources": [
+      "https://react.dev/learn/render-and-commit"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-keys-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "Why does React need keys when rendering lists, and why is using the array index as a key often a problem?",
+    "keyPoints": [
+      "Reconciliation compares the new element tree with the previous one: the same type in the same position keeps its state, while a different type unmounts and remounts that subtree",
+      "In a list, keys tell React which item is which between renders, so it can move, insert and remove items instead of matching them by position",
+      "Index keys break when items are reordered, inserted or deleted: state such as input text or focus stays with the position, so it ends up on the wrong item",
+      "Keys must be stable and unique among siblings, usually a database id. Random keys such as Math.random() remount every item on every render",
+      "Changing a key on purpose resets a component's state, for example <Profile key={userId} />"
+    ],
+    "code": "// Bad when the list can be reordered or filtered\n{todos.map((t, i) => <TodoRow key={i} todo={t} />)}\n\n// Good: stable identity from the data\n{todos.map((t) => <TodoRow key={t.id} todo={t} />)}\n\n// Reset all state when the user changes\n<ProfileForm key={userId} userId={userId} />",
+    "tags": [
+      "keys",
+      "reconciliation",
+      "lists"
+    ],
+    "sources": [
+      "https://react.dev/learn/rendering-lists",
+      "https://react.dev/learn/preserving-and-resetting-state"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-usestate-batching-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "If a click handler calls setCount(count + 1) three times, why does the count only go up by one? How does React batch state updates?",
+    "keyPoints": [
+      "State is a snapshot for each render: setState does not change the count variable in the running handler, it queues a re-render",
+      "All three calls read the same count from that snapshot, so each one sets count + 1",
+      "Use the updater form setCount(c => c + 1) to calculate from the pending state. React queues the updaters and runs them in order",
+      "Since React 18, automatic batching groups several updates into one re-render, in event handlers and also in promises, timeouts and native event handlers",
+      "flushSync from react-dom forces a synchronous update when you really need the DOM updated right away. It is rarely needed",
+      "If the new value is the same as the current one (compared with Object.is), React can skip the re-render"
+    ],
+    "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  function handleClick() {\n    setCount(count + 1); // 0 + 1\n    setCount(count + 1); // 0 + 1 again\n    setCount((c) => c + 1); // uses the queued value: 2\n  }\n  return <button onClick={handleClick}>{count}</button>;\n}",
+    "tags": [
+      "use-state",
+      "batching",
+      "state-snapshot"
+    ],
+    "sources": [
+      "https://react.dev/learn/queueing-a-series-of-state-updates",
+      "https://react.dev/learn/state-as-a-snapshot"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-useeffect-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "Explain how useEffect works, including the dependency array and the cleanup function.",
+    "keyPoints": [
+      "Effects run after React commits to the DOM. Their job is to keep the component in sync with external systems such as subscriptions, network requests, timers and non-React widgets",
+      "No dependency array: runs after every render. An empty array []: runs after mount only. [a, b]: runs again when a or b changes (compared with Object.is)",
+      "The cleanup function runs before the effect runs again with new dependencies, and on unmount. Use it to unsubscribe, clear timers, or abort or ignore stale requests",
+      "In development, Strict Mode mounts, unmounts and remounts each component, so setup, cleanup, setup runs. This exposes missing cleanup",
+      "Do not use effects for derived data (calculate it during render) or for logic caused by a user action (put it in the event handler)"
+    ],
+    "code": "useEffect(() => {\n  const controller = new AbortController();\n  fetch(`/api/users/${id}`, { signal: controller.signal })\n    .then((r) => r.json())\n    .then(setUser)\n    .catch(() => {}); // aborted requests reject\n  return () => controller.abort(); // runs on id change and on unmount\n}, [id]);",
+    "tags": [
+      "use-effect",
+      "cleanup",
+      "lifecycle"
+    ],
+    "sources": [
+      "https://react.dev/learn/synchronizing-with-effects",
+      "https://react.dev/learn/you-might-not-need-an-effect"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-memoization-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "When are useMemo, useCallback and React.memo actually worth using, and when are they just noise?",
+    "keyPoints": [
+      "React.memo skips re-rendering a component when its props are shallowly equal (each prop compared with Object.is). useMemo caches a calculated value between renders, and useCallback caches a function's identity",
+      "They are worth it for a calculation that is noticeably slow, for props passed to a memo-wrapped child, or for values used as dependencies of other hooks",
+      "useCallback or useMemo without a memoized consumer usually gains nothing. Likewise, an inline object or arrow-function prop makes React.memo useless",
+      "Measure first with the React DevTools Profiler. Memoization has costs in memory, comparisons, complexity and dependency-array bugs",
+      "Simpler fixes are often better: move state down, pass JSX as children, or split a component. React Compiler, where it is adopted, memoizes automatically"
+    ],
+    "tags": [
+      "performance",
+      "memoization",
+      "use-memo",
+      "use-callback"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/memo",
+      "https://react.dev/reference/react/useMemo"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-refs-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "What is useRef for, and how do you decide between a ref and state?",
+    "keyPoints": [
+      "useRef returns a mutable object { current } that stays the same across renders. Changing ref.current does not trigger a re-render",
+      "Common uses: DOM access (focus, scroll, measuring), and storing values not needed for rendering such as timer ids or the previous value",
+      "If a value should show on screen or affect the output, use state. Otherwise the UI will not update",
+      "Do not read or write ref.current during render (lazy initialization is the exception). Do it in event handlers or effects",
+      "In React 19, function components can receive ref as a normal prop. Before that you needed forwardRef. useImperativeHandle can expose a limited API instead of the raw DOM node"
+    ],
+    "code": "function SearchBox() {\n  const inputRef = useRef<HTMLInputElement>(null);\n  return (\n    <>\n      <input ref={inputRef} />\n      <button onClick={() => inputRef.current?.focus()}>Focus</button>\n    </>\n  );\n}",
+    "tags": [
+      "use-ref",
+      "dom",
+      "state"
+    ],
+    "sources": [
+      "https://react.dev/learn/referencing-values-with-refs",
+      "https://react.dev/learn/manipulating-the-dom-with-refs"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-context-performance-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "What performance pitfalls have you seen with React Context, and how do you avoid them?",
+    "keyPoints": [
+      "Every component that reads a context re-renders when the provider's value changes (compared with Object.is). React.memo on components in between does not stop this",
+      "Passing a new object literal such as value={{ user, setUser }} creates a new value whenever the provider re-renders, so every consumer re-renders. Wrap the value in useMemo and the functions in useCallback",
+      "Split contexts by how often they change, for example state and dispatch in separate contexts, or theme separate from the current user",
+      "Context has no built-in selectors, so a consumer cannot subscribe to just part of the value. For fine-grained or frequently changing shared state, use an external store built on useSyncExternalStore",
+      "Context works best for widely needed values that change rarely, such as theme, locale and the signed-in user"
+    ],
+    "code": "function AuthProvider({ children }: { children: React.ReactNode }) {\n  const [user, setUser] = useState<User | null>(null);\n  const logout = useCallback(() => setUser(null), []);\n  // Without useMemo, every render creates a new object and re-renders all consumers\n  const value = useMemo(() => ({ user, logout }), [user, logout]);\n  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;\n}",
+    "tags": [
+      "context",
+      "performance",
+      "re-renders"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useContext"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-controlled-uncontrolled-01",
+    "topic": "react",
+    "level": "junior",
+    "question": "What is the difference between controlled and uncontrolled form inputs in React? When would you choose each?",
+    "keyPoints": [
+      "Controlled: React state drives the value through value or checked plus onChange. State is the single source of truth, which makes validation, formatting and conditional UI easy",
+      "Uncontrolled: the DOM keeps the value. You set the initial value with defaultValue or defaultChecked and read it with a ref or FormData, usually on submit",
+      "Setting value without onChange makes the input read-only and React warns about it. Switching an input from uncontrolled to controlled (value going from undefined to a string) also triggers a warning",
+      "Controlled inputs re-render on every keystroke. That is fine in most cases, but large forms often use uncontrolled inputs, which many form libraries rely on",
+      "File inputs are always uncontrolled because their value can only be set by the user"
+    ],
+    "tags": [
+      "forms",
+      "controlled-components",
+      "inputs"
+    ],
+    "sources": [
+      "https://react.dev/reference/react-dom/components/input",
+      "https://react.dev/learn/sharing-state-between-components"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-custom-hooks-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "What makes a good custom hook? Give an example of one you would extract.",
+    "keyPoints": [
+      "A custom hook is a function whose name starts with use and which calls other hooks. It reuses stateful logic, not state: each component that calls it gets its own independent state",
+      "It must follow the Rules of Hooks: call hooks at the top level, never inside conditions or loops, and only from components or other hooks",
+      "Good candidates hide an external system or repeated effect logic, for example useDebouncedValue, useMediaQuery or useOnlineStatus",
+      "Keep the API small and focused. Return stable functions (useCallback) if consumers may use them as dependencies",
+      "Test it through a component that uses it, or with renderHook"
+    ],
+    "code": "function useDebouncedValue<T>(value: T, delay = 300): T {\n  const [debounced, setDebounced] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(() => setDebounced(value), delay);\n    return () => clearTimeout(id);\n  }, [value, delay]);\n  return debounced;\n}",
+    "tags": [
+      "custom-hooks",
+      "hooks",
+      "reuse"
+    ],
+    "sources": [
+      "https://react.dev/learn/reusing-logic-with-custom-hooks",
+      "https://react.dev/reference/rules/rules-of-hooks"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-error-boundaries-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "What are error boundaries, which errors do they catch and which do they miss, and where would you place them?",
+    "keyPoints": [
+      "An error boundary is a class component that implements static getDerivedStateFromError (to render a fallback) and/or componentDidCatch (to log). There is no hook equivalent, so teams often use a small wrapper or the react-error-boundary package",
+      "It catches errors thrown while rendering, in lifecycle methods and in constructors of the components below it",
+      "It does not catch errors in event handlers or in asynchronous code such as setTimeout or promise callbacks. Handle those with try/catch, or move the error into state so it is thrown during render",
+      "Place boundaries per route or per widget so one failure does not blank the whole app. Offer a retry, for example by changing the boundary's key",
+      "React 19 adds root-level onCaughtError and onUncaughtError options on createRoot for central error reporting"
+    ],
+    "tags": [
+      "error-boundaries",
+      "error-handling",
+      "resilience"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-suspense-lazy-01",
+    "topic": "react",
+    "level": "mid",
+    "question": "How do Suspense and React.lazy work together for code splitting, and what else can Suspense wait for?",
+    "keyPoints": [
+      "React.lazy(() => import('./Chart')) loads a component's code the first time it renders. The module must have a default export",
+      "<Suspense fallback={...}> shows the fallback while anything inside it suspends: lazy components, Suspense-enabled data sources (framework data loading, use(promise)), and so on",
+      "Suspense does not detect data fetched inside useEffect",
+      "Nested boundaries control what appears together and in which order. Wrap navigations in startTransition so content already on screen is not swapped for a fallback",
+      "Call lazy at module top level, not inside a component (that would remount and lose state). Add an error boundary in case the chunk fails to load"
+    ],
+    "code": "const Chart = lazy(() => import('./Chart'));\n\nfunction Dashboard() {\n  return (\n    <Suspense fallback={<Spinner />}>\n      <Chart />\n    </Suspense>\n  );\n}",
+    "tags": [
+      "suspense",
+      "lazy-loading",
+      "code-splitting"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/Suspense",
+      "https://react.dev/reference/react/lazy"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-server-components-01",
+    "topic": "react",
+    "level": "senior",
+    "question": "How do React Server Components differ from Client Components, and how do you decide where the 'use client' boundary goes?",
+    "keyPoints": [
+      "Server Components render on the server (at build time or per request) and their code is never sent in the client bundle. They can be async and read data sources such as databases, files and secrets directly",
+      "Server Components cannot use state, effects, event handlers or browser APIs. Those belong in Client Components",
+      "'use client' marks a module boundary: that module and everything it imports become client code. Client Components are still pre-rendered to HTML and then hydrated, so RSC is not the same thing as SSR",
+      "Props passed from server to client must be serializable (no plain functions, but Server Functions are allowed). Server Components can still be passed to Client Components as children",
+      "Keep the boundary as close to the interactive leaves as possible: a client module pulls everything it imports into the bundle, so 'use client' at the top of a large tree ships all of it"
+    ],
+    "tags": [
+      "server-components",
+      "rsc",
+      "use-client",
+      "architecture"
+    ],
+    "sources": [
+      "https://react.dev/reference/rsc/server-components",
+      "https://react.dev/reference/rsc/use-client"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-transitions-01",
+    "topic": "react",
+    "level": "senior",
+    "question": "What problem do useTransition and useDeferredValue solve, and how are they different from debouncing?",
+    "keyPoints": [
+      "They mark updates as non-urgent so React can interrupt that rendering work to handle urgent input like typing and clicks, which keeps the UI responsive",
+      "useTransition returns [isPending, startTransition]. Wrap the state update in startTransition and use isPending to show progress. In React 19, startTransition also accepts async functions (Actions)",
+      "useDeferredValue(value) returns a version that lags behind: React first re-renders with the old value, then renders the new value in the background. Pair it with a memoized expensive child",
+      "Do not put a controlled input's own value in a transition. That update must stay synchronous",
+      "Unlike debouncing, there is no fixed delay: the work is interruptible and adapts to how fast the device is. Transitions also stop already visible content from being replaced by a Suspense fallback"
+    ],
+    "code": "function Search() {\n  const [query, setQuery] = useState('');\n  const deferredQuery = useDeferredValue(query);\n  return (\n    <>\n      <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      {/* SlowResults should be wrapped in memo */}\n      <SlowResults query={deferredQuery} />\n    </>\n  );\n}",
+    "tags": [
+      "concurrent-rendering",
+      "use-transition",
+      "use-deferred-value",
+      "performance"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useTransition",
+      "https://react.dev/reference/react/useDeferredValue"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "react-state-management-01",
+    "topic": "react",
+    "level": "senior",
+    "question": "How do you choose a state management approach for a React app? When is useState plus Context enough, and when do you reach for a library?",
+    "keyPoints": [
+      "Sort state by kind: local UI state, shared client state, server (cached) data, URL state and form state. Each kind has a different best tool",
+      "Start local with useState or useReducer, lift state to the nearest common parent, and use Context for widely needed values that change rarely",
+      "Server data belongs in a data-fetching cache such as TanStack Query or SWR, or in framework data loading. These handle caching, deduplication and revalidation, so do not copy the data into a global store",
+      "Put shareable state such as filters, pagination and the selected tab in the URL",
+      "An external store (Redux Toolkit, Zustand, Jotai) earns its place when many components update shared state often and you need selectors, devtools or middleware. Weigh boilerplate, bundle size and team familiarity",
+      "Avoid duplicated or derivable state: calculate it during render instead of keeping it in sync"
+    ],
+    "tags": [
+      "state-management",
+      "architecture",
+      "context",
+      "server-state"
+    ],
+    "sources": [
+      "https://react.dev/learn/managing-state",
+      "https://react.dev/reference/react/useSyncExternalStore"
+    ],
+    "needsReview": false
+  }
+]

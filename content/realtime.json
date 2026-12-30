@@ -1,0 +1,217 @@
+[
+  {
+    "id": "rt-transport-choice-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "Compare WebSockets, Server-Sent Events and long polling. When would you pick each one?",
+    "keyPoints": [
+      "WebSocket is a full-duplex, persistent connection started with an HTTP upgrade; it carries text or binary in both directions, good for chat, collaboration and games",
+      "Server-Sent Events (EventSource) stream text events one way from server to client over plain HTTP, with built-in reconnection and Last-Event-ID; good for feeds, notifications and progress",
+      "Long polling holds a request open until data is ready, then the client immediately asks again; it works everywhere but adds latency and per-message overhead",
+      "Over HTTP/1.1 browsers limit connections per domain, which matters if many tabs open SSE streams; HTTP/2 multiplexing avoids this",
+      "WebSockets need their own reconnect, heartbeat and auth handling and can be harder to run through some proxies and load balancers"
+    ],
+    "tags": [
+      "websocket",
+      "sse",
+      "long-polling",
+      "transport"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-reconnect-backoff-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "How would you implement reconnection for a WebSocket client, and why use exponential backoff with jitter?",
+    "keyPoints": [
+      "Listen for the close event (an error event is always followed by close) and schedule one reconnect; the browser WebSocket API does not reconnect on its own",
+      "Exponential backoff grows the delay (base * 2^attempt) up to a cap so a struggling server is not hammered",
+      "Jitter randomizes the delay so thousands of clients disconnected at once do not reconnect in the same instant (thundering herd)",
+      "Reset the attempt counter after a connection has stayed healthy, and react to online and visibilitychange events to retry sooner",
+      "Do not retry blindly on fatal cases such as an auth failure; refresh the token or show the user a clear status",
+      "Clean up timers and old sockets so you never end up with two live connections"
+    ],
+    "code": "function reconnectDelay(attempt: number, base = 500, cap = 30_000) {\n  const max = Math.min(cap, base * 2 ** attempt)\n  return Math.random() * max // \"full jitter\"\n}\n\nlet closedByUs = false // set true before calling socket.close() yourself\nsocket.addEventListener('close', () => {\n  if (closedByUs) return\n  clearTimeout(timer)\n  timer = setTimeout(connect, reconnectDelay(attempt++))\n})",
+    "tags": [
+      "websocket",
+      "reconnect",
+      "exponential-backoff",
+      "jitter"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close_event",
+      "https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-heartbeat-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "Why do real-time connections need heartbeats (ping/pong), and how would you implement them in the browser?",
+    "keyPoints": [
+      "A connection can die silently (half-open) after network changes or sleep, and the client may not get a close event for a long time",
+      "Proxies and load balancers often close connections that look idle, so periodic traffic keeps them open",
+      "The WebSocket protocol has ping/pong control frames and browsers answer server pings automatically, but browser JavaScript cannot send protocol pings",
+      "So apps often add an application-level ping message on an interval and expect a pong within a timeout; if none arrives, close and reconnect",
+      "Keep the interval modest to save battery and server load, and clear timers when the socket closes"
+    ],
+    "tags": [
+      "websocket",
+      "heartbeat",
+      "ping-pong",
+      "reliability"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_servers"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-ordering-idempotency-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "How do you handle message ordering, duplicates and idempotency in a real-time client?",
+    "keyPoints": [
+      "A single WebSocket over TCP delivers messages in order, but retries, reconnects, multiple servers and parallel HTTP calls can reorder or duplicate them",
+      "Attach a sequence number or version per entity or stream; ignore updates older than what you already applied and detect gaps",
+      "Give every message a unique id and dedupe, because realistic systems deliver at least once",
+      "Make client writes idempotent with a client-generated id or idempotency key so a resend does not create a second record",
+      "When a gap is detected, request the missing range or a fresh snapshot instead of guessing"
+    ],
+    "code": "function applyUpdate(update: { id: string; version: number }) {\n  const current = store.get(update.id)\n  if (current && update.version <= current.version) return // stale or duplicate\n  store.set(update.id, update)\n}",
+    "tags": [
+      "ordering",
+      "idempotency",
+      "deduplication",
+      "consistency"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/message_event"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-backpressure-raf-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "A WebSocket sends hundreds of updates per second and the UI freezes. How do you handle backpressure and throttle UI updates?",
+    "keyPoints": [
+      "Do not set React state for every message; push messages into a buffer outside React",
+      "Flush the buffer at most once per frame with requestAnimationFrame, and coalesce by key so only the latest value per item is rendered",
+      "Keep the data in an external store and subscribe components with useSyncExternalStore or a selector-based store so only affected rows re-render",
+      "Virtualize long lists, and move heavy parsing to a Web Worker if JSON decoding is the bottleneck",
+      "On the sending side, check socket.bufferedAmount before sending more; ask the server to reduce frequency or send diffs if the client cannot keep up"
+    ],
+    "code": "let queue: Update[] = []\nlet scheduled = false\n\nsocket.onmessage = (e) => {\n  queue.push(JSON.parse(e.data))\n  if (scheduled) return\n  scheduled = true\n  requestAnimationFrame(() => {\n    const batch = queue\n    queue = []\n    scheduled = false\n    store.applyBatch(batch)\n  })\n}",
+    "tags": [
+      "backpressure",
+      "throttling",
+      "request-animation-frame",
+      "performance"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/bufferedAmount"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-optimistic-updates-01",
+    "topic": "realtime",
+    "level": "mid",
+    "question": "How do you implement optimistic updates in a real-time app, and how do you reconcile them with the server's response?",
+    "keyPoints": [
+      "Apply the change locally right away with a temporary client id, then send it to the server",
+      "When the server acknowledges, replace the temporary item with the confirmed one (real id, server timestamps); when your own change is echoed back over the socket, dedupe it by client id",
+      "On failure, roll back to the previous state and tell the user, or offer a retry",
+      "The server stays the source of truth: if its version differs, its data wins or a conflict rule is applied",
+      "Tools help: React's useOptimistic, or TanStack Query's onMutate/onError/onSettled with a saved snapshot for rollback"
+    ],
+    "tags": [
+      "optimistic-updates",
+      "reconciliation",
+      "react",
+      "state-management"
+    ],
+    "sources": [
+      "https://react.dev/reference/react/useOptimistic"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-scaling-fanout-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "How would you scale a real-time feature so that one event reaches tens of thousands of connected clients?",
+    "keyPoints": [
+      "WebSocket connections are long-lived and stateful, so connection servers are scaled horizontally and kept separate from business logic",
+      "A pub/sub backplane (for example Redis pub/sub, NATS or Kafka) distributes each event to every connection server that has subscribers for that channel",
+      "Organize clients into channels or rooms and send only relevant events, ideally small diffs rather than full objects",
+      "Plan for deploys and failures: drain connections gracefully and rely on client backoff with jitter to avoid a reconnect storm",
+      "Watch per-connection memory, slow consumers (drop or close them) and load balancer idle timeouts; a managed real-time service is a valid trade-off"
+    ],
+    "tags": [
+      "scaling",
+      "fan-out",
+      "pub-sub",
+      "system-design"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-resync-after-reconnect-01",
+    "topic": "realtime",
+    "level": "senior",
+    "question": "After a client reconnects, how do you make sure its state is consistent with the server again?",
+    "keyPoints": [
+      "Assume events were missed while disconnected; reconnecting alone does not restore them",
+      "Send the last seen sequence number or cursor so the server can replay missed events; SSE does this natively with Last-Event-ID",
+      "If replay is not possible, fetch a fresh snapshot, or invalidate cached queries so they refetch",
+      "Avoid a race between snapshot and live stream: subscribe first and buffer events, load the snapshot with its version, then apply only buffered events newer than that version",
+      "Re-send unacknowledged outgoing messages using idempotency keys, and show a connection status in the UI while resyncing"
+    ],
+    "tags": [
+      "resync",
+      "reconnect",
+      "consistency",
+      "sse"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "rt-testing-01",
+    "topic": "realtime",
+    "level": "junior",
+    "question": "How would you test code that depends on WebSockets, timers and reconnection logic?",
+    "keyPoints": [
+      "Wrap the transport behind a small interface so unit tests can inject a fake socket and emit open, message and close events",
+      "Use fake timers (for example vi.useFakeTimers in Vitest) to test backoff and heartbeat timeouts without real waiting, and stub Math.random to make jitter predictable",
+      "Cover the hard cases: disconnect mid-stream, duplicate and out-of-order messages, reconnect and resync",
+      "For end-to-end tests, Playwright can observe or mock WebSocket traffic, or run a small real test server",
+      "Avoid fixed sleeps; wait on visible UI state so tests are not flaky"
+    ],
+    "tags": [
+      "testing",
+      "websocket",
+      "fake-timers",
+      "vitest"
+    ],
+    "sources": [
+      "https://vitest.dev/guide/mocking",
+      "https://playwright.dev/docs/api/class-websocketroute"
+    ],
+    "needsReview": false
+  }
+]

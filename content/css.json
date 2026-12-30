@@ -1,0 +1,204 @@
+[
+  {
+    "id": "css-box-model-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "Explain the CSS box model. What is the difference between box-sizing: content-box and border-box?",
+    "keyPoints": [
+      "Every element is a box made of content, padding, border and margin (from inside out)",
+      "With the default content-box, width and height apply to the content only, so padding and border are added on top of the declared size",
+      "With border-box, width and height include padding and border, so the element stays the size you set and only the content area shrinks",
+      "Margin is never part of the box size; it is space outside the border",
+      "Most codebases apply border-box globally (including ::before and ::after) because it makes sizing and percentage layouts predictable"
+    ],
+    "code": "*, *::before, *::after {\n  box-sizing: border-box;\n}\n\n.card { width: 300px; padding: 20px; border: 2px solid; }\n/* content-box: rendered width 344px */\n/* border-box:  rendered width 300px */",
+    "tags": ["box-model", "box-sizing", "layout"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/box-sizing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-specificity-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "How does the browser decide which CSS rule wins when several rules target the same element? Where do specificity and cascade layers (@layer) fit in?",
+    "keyPoints": [
+      "The cascade compares, in order: origin and importance, element-attached (inline) styles, cascade layers, specificity, then order of appearance",
+      "Specificity is compared as three columns: IDs, then classes / attributes / pseudo-classes, then type selectors / pseudo-elements; the universal selector and combinators add nothing",
+      ":where() always has zero specificity, while :is(), :not() and :has() take the specificity of their most specific argument",
+      "With @layer, a later-declared layer beats an earlier one regardless of selector specificity, and unlayered styles beat all layered styles for normal declarations",
+      "For !important declarations the layer order is reversed, so an earlier layer's !important wins",
+      "Layers let you put resets, third-party CSS and components into a predictable order instead of fighting with higher specificity or !important"
+    ],
+    "code": "@layer reset, vendor, components;\n\n@layer components {\n  .btn { color: white; }\n}\n@layer reset {\n  #app button { color: black; } /* loses: earlier layer */\n}",
+    "tags": ["specificity", "cascade", "cascade-layers"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@layer"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-flex-grid-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "When would you use Flexbox and when would you use CSS Grid?",
+    "keyPoints": [
+      "Flexbox is one-dimensional: it lays items out along a single row or column and is driven by the size of the content",
+      "Grid is two-dimensional: you define rows and columns and place items into them, so layout is driven by the container",
+      "Flexbox fits components like nav bars, toolbars, button groups and centering an item",
+      "Grid fits page layouts, card galleries and anything that must align in both directions; repeat(auto-fill, minmax()) gives responsive columns without media queries",
+      "They combine well: a grid for the page, flex inside each cell; both support gap and share most Box Alignment properties (justify-content, align-items, align-self), though justify-items and justify-self have no effect in flexbox",
+      "subgrid lets nested grids align to the parent's tracks"
+    ],
+    "code": ".gallery {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  gap: 1rem;\n}\n.toolbar { display: flex; align-items: center; gap: 0.5rem; }",
+    "tags": ["flexbox", "grid", "layout"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Relationship_with_other_layout_methods"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-stacking-context-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "Explain the CSS position values. Why might an element with z-index: 9999 still appear behind another element?",
+    "keyPoints": [
+      "static is the default; relative offsets the element but keeps its space; absolute removes it from flow and positions it against the nearest positioned ancestor; fixed positions against the viewport; sticky acts relative until a scroll threshold, then sticks within its scroll container",
+      "z-index only compares elements inside the same stacking context, so a child can never be painted above something that is above its parent's stacking context",
+      "Stacking contexts are created by more than positioned elements with z-index: opacity below 1, transform, filter, isolation: isolate, will-change naming such a property, position: fixed or sticky, and flex or grid children with a z-index other than auto",
+      "A transform or filter on an ancestor also becomes the containing block for position: fixed descendants, which breaks fixed modals and tooltips",
+      "Typical fixes: render overlays in a portal near the end of body, use isolation: isolate deliberately, and keep a small z-index scale",
+      "sticky appears to fail when an ancestor between it and the real scroller has overflow hidden, scroll or auto (that ancestor becomes its scroll container), when no top/bottom threshold is set, or when its parent is no taller than the element"
+    ],
+    "tags": ["positioning", "z-index", "stacking-context"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/position",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-responsive-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "How do you approach responsive design? What are container queries and when would you use them instead of media queries?",
+    "keyPoints": [
+      "Start mobile-first with fluid layouts (flex, grid, percentages, minmax, clamp()) and add breakpoints only where the content breaks",
+      "Media queries respond to the viewport and user preferences such as prefers-color-scheme and prefers-reduced-motion",
+      "Container queries respond to the size of a parent container, so a component adapts to wherever it is placed (sidebar vs main column)",
+      "You opt in with container-type: inline-size (optionally container-name), then use @container rules; container query units like cqi are relative to the container",
+      "Use media queries for page-level layout and container queries for reusable components in a design system",
+      "Also cover responsive images (srcset, sizes, picture) and the viewport meta tag"
+    ],
+    "code": ".card-wrapper { container-type: inline-size; }\n\n@container (min-width: 400px) {\n  .card { display: grid; grid-template-columns: 120px 1fr; }\n}",
+    "tags": ["responsive-design", "media-queries", "container-queries"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries/Using"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-units-01",
+    "topic": "css",
+    "level": "junior",
+    "question": "What is the difference between px, em, rem, vw and the newer dvh / svh / lvh units? Which do you use for what?",
+    "keyPoints": [
+      "px is an absolute CSS pixel; it does not scale when the user changes the browser's default font size",
+      "rem is relative to the root (html) font size, so it is predictable and respects the user's font setting; good for font sizes and spacing",
+      "em is relative to the element's own font size (the parent's for the font-size property itself), so it compounds when nested; useful for padding that should scale with a component's text",
+      "vw and vh are 1% of the viewport width and height; 100vw includes the scrollbar width on desktop, which can cause horizontal overflow",
+      "On mobile, 100vh can be taller than the visible area because of browser toolbars; svh (small), lvh (large) and dvh (dynamic, changes as the toolbars show or hide) fix this",
+      "clamp() combines them for fluid type, e.g. font-size: clamp(1rem, 0.75rem + 1.5vw, 2rem); mixing rem into the preferred value keeps text scaling with browser zoom, which pure vw does not"
+    ],
+    "tags": ["css-units", "rem", "viewport-units"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/length"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-bfc-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "What is a block formatting context (BFC), and how does it relate to margin collapsing?",
+    "keyPoints": [
+      "A BFC is an independent layout region where block boxes are laid out vertically and floats are contained",
+      "A new BFC is created by the root element, floats, absolutely positioned elements, inline-block, display: flow-root, overflow other than visible or clip, flex and grid items, and contain: layout / content / paint",
+      "Margin collapsing: adjacent vertical margins of blocks in normal flow combine into one margin equal to the larger value, not the sum",
+      "It happens between siblings, between a parent and its first or last child when nothing separates them, and on empty blocks",
+      "A new BFC on the parent stops parent-child margin collapse and makes the parent contain its floats; display: flow-root is the clean way to do it",
+      "Margins do not collapse inside flex or grid containers, and horizontal margins never collapse"
+    ],
+    "code": ".parent { display: flow-root; } /* contains floats, stops child margin escaping */",
+    "tags": ["bfc", "margin-collapse", "layout"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Display/Block_formatting_context",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Box_model/Margin_collapsing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-custom-properties-01",
+    "topic": "css",
+    "level": "mid",
+    "question": "What are CSS custom properties, and how are they different from Sass variables? How would you use them for theming?",
+    "keyPoints": [
+      "Custom properties (--name) are real CSS values resolved at runtime in the browser; Sass variables are replaced at build time and do not exist in the output",
+      "They inherit and follow the cascade, so you can override them per component, per media query or per theme class",
+      "They can be read and changed from JavaScript with getComputedStyle and style.setProperty, without regenerating CSS",
+      "var(--x, fallback) provides a fallback; an invalid value at computed time makes the property behave as unset, not fall back to an earlier declaration",
+      "Theming: define design tokens on :root and override them under [data-theme='dark'] or a prefers-color-scheme media query",
+      "@property registers a typed custom property (syntax, inherits, initial-value), which makes it animatable"
+    ],
+    "code": ":root { --color-bg: white; --color-text: #111; }\n[data-theme='dark'] { --color-bg: #111; --color-text: #eee; }\n\nbody {\n  background: var(--color-bg);\n  color: var(--color-text);\n}",
+    "tags": ["custom-properties", "theming", "design-tokens"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@property"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-animation-perf-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "How do you build smooth CSS animations? Which properties are cheap to animate and why?",
+    "keyPoints": [
+      "The pipeline is style, layout, paint, composite; animating geometry such as width, height, top or left forces layout and paint on every frame",
+      "transform and opacity can be handled by the compositor (often on the GPU), so they skip layout and paint and stay smooth even when the main thread is busy",
+      "Replace left/top with transform: translate(), and height animations with transform: scale() or other tricks where possible",
+      "will-change: transform promotes an element to its own layer ahead of time, but every layer costs memory, so use it sparingly and only where needed",
+      "Prefer CSS transitions or the Web Animations API over setTimeout-driven JavaScript; if you must animate in JS use requestAnimationFrame",
+      "Verify with the DevTools Performance panel and respect prefers-reduced-motion"
+    ],
+    "code": "/* Avoid: triggers layout every frame */\n.panel { left: -300px; transition: left 300ms; }\n.panel.open { left: 0; }\n\n/* Prefer: compositor-friendly */\n.panel { transform: translateX(-100%); transition: transform 300ms ease-out; }\n.panel.open { transform: translateX(0); }",
+    "tags": ["animation", "performance", "compositing"],
+    "sources": [
+      "https://web.dev/articles/animations-guide",
+      "https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "css-styling-strategy-01",
+    "topic": "css",
+    "level": "senior",
+    "question": "Compare runtime CSS-in-JS, zero-runtime CSS-in-JS, CSS Modules and utility-first CSS such as Tailwind. How would you choose for a new React project?",
+    "keyPoints": [
+      "Runtime CSS-in-JS (e.g. styled-components, Emotion) gives co-location and dynamic styles from props, but serializes and injects styles in the browser, adding JS and render cost",
+      "Runtime injection is awkward with React Server Components and streaming SSR; React's useInsertionEffect exists specifically for these libraries to inject styles before layout effects",
+      "Zero-runtime options (e.g. vanilla-extract, Linaria) and CSS Modules produce static CSS files at build time with locally scoped class names",
+      "Utility-first CSS produces a small, cacheable stylesheet and enforces design tokens, at the cost of long class lists; component abstractions keep markup readable",
+      "Decide on: SSR/RSC support, runtime performance, team familiarity, design-system needs, and how dynamic the styles are (CSS variables cover most dynamic cases)"
+    ],
+    "tags": ["css-in-js", "tailwind", "css-modules", "architecture"],
+    "sources": [
+      "https://react.dev/reference/react/useInsertionEffect"
+    ],
+    "needsReview": false
+  }
+]

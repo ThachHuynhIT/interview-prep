@@ -1,0 +1,296 @@
+[
+  {
+    "id": "net-url-lifecycle-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "What happens, step by step, when you type a URL into the browser's address bar and press Enter?",
+    "keyPoints": [
+      "The browser parses the URL and may upgrade to HTTPS (for example via HSTS), then checks its caches",
+      "DNS resolution turns the hostname into an IP address (browser, OS and resolver caches first)",
+      "A connection is opened: TCP plus a TLS handshake, or QUIC for HTTP/3, then the HTTP request is sent",
+      "The server responds (possibly with redirects); the browser streams and parses the HTML into the DOM",
+      "Subresources (CSS, JS, images, fonts) are fetched; CSS builds the CSSOM and scripts may block parsing",
+      "Render tree, layout, paint and composite produce pixels; DOMContentLoaded and load events fire along the way"
+    ],
+    "tags": [
+      "dns",
+      "tls",
+      "http",
+      "rendering"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+      "https://web.dev/articles/howbrowserswork"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-http-versions-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "What are the main differences between HTTP/1.1, HTTP/2 and HTTP/3, and how do they affect frontend performance practices?",
+    "keyPoints": [
+      "HTTP/1.1 is text-based and handles one request at a time per connection, so browsers open several connections per origin and teams used bundling, sprites and domain sharding",
+      "HTTP/2 uses binary framing and multiplexes many streams over one TCP connection, with HPACK header compression",
+      "HTTP/2 still suffers TCP-level head-of-line blocking: one lost packet stalls every stream on the connection",
+      "HTTP/3 runs over QUIC on UDP with TLS 1.3 built in, so streams are independent and handshakes are faster; QPACK replaces HPACK",
+      "QUIC connection IDs allow connection migration, for example when a phone switches from Wi-Fi to mobile data",
+      "With multiplexing, domain sharding hurts and aggressive concatenation matters less; HTTP/2 server push was removed from Chrome in favor of preload and 103 Early Hints"
+    ],
+    "tags": [
+      "http2",
+      "http3",
+      "quic",
+      "performance"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Evolution_of_HTTP",
+      "https://developer.chrome.com/blog/removing-push"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-http-caching-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "How does HTTP caching work? Explain Cache-Control, ETag and how you would cache HTML versus hashed static assets.",
+    "keyPoints": [
+      "Cache-Control sets freshness: max-age, public/private, no-store (never store) and no-cache (store, but revalidate before every use)",
+      "When a response is stale, the browser revalidates with If-None-Match (ETag) or If-Modified-Since (Last-Modified); a 304 Not Modified reuses the cached body",
+      "Fingerprinted assets like app.3f9a1c.js can use a long max-age plus immutable, because a new build produces a new URL",
+      "HTML should use no-cache (or a short max-age) so users always discover the newest asset URLs",
+      "s-maxage targets shared caches/CDNs, and stale-while-revalidate serves a stale copy while refreshing in the background",
+      "Vary tells caches which request headers (for example Accept-Encoding) produce different responses"
+    ],
+    "code": "# index.html\nCache-Control: no-cache\nETag: \"a1b2c3\"\n\n# /assets/app.3f9a1c.js\nCache-Control: public, max-age=31536000, immutable\n\n# revalidation request / response\nIf-None-Match: \"a1b2c3\"\nHTTP/1.1 304 Not Modified",
+    "tags": [
+      "caching",
+      "cache-control",
+      "etag",
+      "performance"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "https://web.dev/articles/http-cache"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-cors-preflight-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "What is CORS, when does the browser send a preflight request, and how do you debug a CORS error?",
+    "keyPoints": [
+      "The same-origin policy stops scripts from reading cross-origin responses; CORS lets the server opt in with headers like Access-Control-Allow-Origin",
+      "A preflight OPTIONS request is sent for non-simple requests: methods like PUT/DELETE/PATCH, non-safelisted headers such as Authorization, or a Content-Type other than form-urlencoded, multipart/form-data or text/plain",
+      "The preflight carries Access-Control-Request-Method/Headers, and the server answers with Allow-Methods, Allow-Headers and optionally Max-Age to cache the result",
+      "With credentials (cookies), the server must return a specific origin rather than * and Access-Control-Allow-Credentials: true",
+      "CORS is enforced by the browser, so fix it on the server or with a same-origin dev proxy; read the console message and inspect both the preflight and the actual request in the Network tab"
+    ],
+    "tags": [
+      "cors",
+      "preflight",
+      "same-origin-policy"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-cookies-attributes-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "What do the HttpOnly, Secure and SameSite cookie attributes do?",
+    "keyPoints": [
+      "HttpOnly hides the cookie from JavaScript (document.cookie), which limits theft through XSS",
+      "Secure means the cookie is only sent over HTTPS (localhost is treated as a secure context in modern browsers)",
+      "SameSite controls cross-site sending: Strict (never cross-site), Lax (also sent on top-level navigations with safe methods like GET) and None (sent cross-site, must also be Secure, and may still be blocked by third-party cookie restrictions)",
+      "Chromium browsers treat cookies without a SameSite attribute as Lax by default",
+      "Domain, Path, Expires/Max-Age set scope and lifetime; the __Host- prefix forces Secure, Path=/ and no Domain"
+    ],
+    "code": "Set-Cookie: __Host-session=abc123; Path=/; Secure; HttpOnly; SameSite=Lax",
+    "tags": [
+      "cookies",
+      "samesite",
+      "httponly",
+      "security"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
+      "https://web.dev/articles/samesite-cookies-explained"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-storage-options-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "Compare localStorage, sessionStorage, IndexedDB and cookies. When would you use each?",
+    "keyPoints": [
+      "Cookies are small (around 4 KB), sent with every matching HTTP request, and are the only option the server can set and read automatically; use them for sessions",
+      "localStorage is a synchronous string key-value store per origin that persists across tabs and restarts; good for small preferences like a theme",
+      "sessionStorage has the same API but is scoped to one tab and cleared when that tab is closed",
+      "IndexedDB is asynchronous, transactional, stores structured data and blobs, has much larger quotas and works in workers; use it for offline data and caches",
+      "localStorage and sessionStorage block the main thread and are readable by any script on the page, so never store secrets there"
+    ],
+    "tags": [
+      "storage",
+      "localstorage",
+      "indexeddb",
+      "cookies"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-rest-graphql-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "What are the trade-offs between REST and GraphQL for a frontend team? When would you choose one over the other?",
+    "keyPoints": [
+      "GraphQL lets the client ask for exactly the fields it needs from a typed schema in one round trip, reducing over-fetching and under-fetching",
+      "REST maps cleanly onto HTTP: GET URLs are cacheable by browsers and CDNs, and status codes carry meaning",
+      "GraphQL usually uses POST to a single endpoint, so caching moves to a normalized client cache (Apollo, Relay, urql) or persisted queries",
+      "GraphQL shifts complexity to the server: N+1 resolver queries (batched with DataLoader), query depth/cost limits and per-field authorization",
+      "Errors in GraphQL often come back with HTTP 200 plus an errors array, so monitoring and error handling must look inside the body",
+      "Choose GraphQL for many clients with varied data needs over a complex graph; REST for simple CRUD, public APIs, file transfer or heavy HTTP caching"
+    ],
+    "tags": [
+      "rest",
+      "graphql",
+      "api-design",
+      "caching"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/REST"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-status-codes-01",
+    "topic": "browser-network",
+    "level": "junior",
+    "question": "Walk through the HTTP status code classes and explain the codes a frontend developer most often has to handle.",
+    "keyPoints": [
+      "1xx informational, 2xx success, 3xx redirection, 4xx client error, 5xx server error",
+      "200 OK, 201 Created, 204 No Content; 304 Not Modified is a cache revalidation result",
+      "301/308 are permanent and 302/307 temporary redirects; 307 and 308 guarantee the method and body are preserved",
+      "401 means not authenticated (log in), 403 means authenticated but not allowed, 404 not found, 409 conflict, 422 validation failed",
+      "429 Too Many Requests (respect Retry-After); 500 generic server error, 502/504 gateway problems, 503 service unavailable",
+      "fetch() only rejects on network errors, so check response.ok or response.status yourself"
+    ],
+    "code": "const res = await fetch('/api/orders')\nif (res.status === 401) return redirectToLogin()\nif (!res.ok) throw new Error(`HTTP ${res.status}`)\nconst data = await res.json()",
+    "tags": [
+      "http",
+      "status-codes",
+      "fetch"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-service-workers-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "What is a service worker, what is its lifecycle, and what are common caching strategies?",
+    "keyPoints": [
+      "A service worker is a script running off the main thread that acts as a programmable network proxy for pages in its scope; it has no DOM access and requires HTTPS (localhost allowed)",
+      "Lifecycle: register, install (precache assets), then a new version waits until old clients close unless it calls skipWaiting(); activate (clean old caches), then it handles fetch events",
+      "clients.claim() lets a newly activated worker control already open pages",
+      "Strategies with the Cache API: cache-first for hashed static assets, network-first for HTML or API data, stale-while-revalidate for content that can be slightly old",
+      "Enables offline support, push notifications and background sync; bugs can serve stale apps, so plan an update and kill-switch path"
+    ],
+    "tags": [
+      "service-worker",
+      "offline",
+      "pwa",
+      "caching"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers",
+      "https://web.dev/articles/service-worker-lifecycle"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-event-delegation-01",
+    "topic": "browser-network",
+    "level": "mid",
+    "question": "Explain event bubbling, capturing and event delegation. Why is delegation useful?",
+    "keyPoints": [
+      "A DOM event travels in three phases: capture (window down to the target), target, then bubble (back up to window)",
+      "addEventListener listens in the bubble phase by default; pass { capture: true } to listen during capture",
+      "event.target is the element that triggered the event; event.currentTarget is the element whose listener is running",
+      "Delegation attaches one listener to a parent and uses event.target.closest() to find the matching child, so it works for many or dynamically added items",
+      "stopPropagation() stops further propagation; some events such as focus, blur, mouseenter and mouseleave do not bubble (use focusin/focusout)",
+      "React uses delegation itself: since React 17 it attaches listeners to the root container instead of document"
+    ],
+    "code": "list.addEventListener('click', (event) => {\n  const button = event.target.closest('button[data-id]')\n  if (!button || !list.contains(button)) return\n  removeItem(button.dataset.id)\n})",
+    "tags": [
+      "dom-events",
+      "event-delegation",
+      "bubbling"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+      "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-virtual-dom-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "What is the difference between the real DOM and React's virtual DOM? Is the virtual DOM always faster?",
+    "keyPoints": [
+      "The DOM is the browser's live tree of nodes; changing it can trigger style recalculation, layout and paint",
+      "React components return elements, which are plain JavaScript objects describing the UI; this description is often called the virtual DOM",
+      "On each render React reconciles the new tree with the previous one (using element type and keys) and commits only the needed DOM mutations",
+      "It is not inherently faster than carefully written direct DOM code: diffing has a cost; the win is a declarative model with reasonably efficient, batched updates",
+      "Rendering is split into a render phase (pure, can be interrupted in concurrent features) and a commit phase that touches the DOM",
+      "Performance still depends on avoiding unnecessary renders, stable keys and not forcing layout in effects"
+    ],
+    "tags": [
+      "react",
+      "virtual-dom",
+      "reconciliation",
+      "dom"
+    ],
+    "sources": [
+      "https://react.dev/learn/render-and-commit",
+      "https://react.dev/learn/preserving-and-resetting-state"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "net-rendering-pipeline-01",
+    "topic": "browser-network",
+    "level": "senior",
+    "question": "Describe the browser rendering pipeline. What causes layout thrashing, and which CSS changes are cheapest to animate?",
+    "keyPoints": [
+      "HTML is parsed into the DOM and CSS into the CSSOM; together they form the render tree of visible nodes",
+      "Layout computes geometry, paint fills in pixels, and compositing combines layers on the GPU",
+      "CSS is render-blocking and classic scripts without defer/async block the HTML parser",
+      "Changing geometry (width, top) re-runs layout and paint; changing color skips layout; transform and opacity can often be handled by the compositor alone",
+      "Layout thrashing happens when code alternates DOM writes with reads like offsetHeight or getBoundingClientRect, forcing synchronous layout each time; batch reads, then writes",
+      "Use the Performance panel to find long tasks, forced reflows and paint storms"
+    ],
+    "tags": [
+      "rendering",
+      "layout",
+      "paint",
+      "performance"
+    ],
+    "sources": [
+      "https://web.dev/articles/rendering-performance",
+      "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"
+    ],
+    "needsReview": false
+  }
+]

@@ -1,0 +1,191 @@
+[
+  {
+    "id": "beh-tell-me-about-yourself-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Tell me about yourself.",
+    "keyPoints": [
+      "Keep it to about 1-2 minutes with a present-past-future structure: current role and focus, relevant past experience, why you want this role",
+      "Lead with what matters for the job: frontend stack (React, TypeScript), the kind of products you build, and one or two concrete achievements with results",
+      "Tailor it to the job description instead of reciting your whole CV",
+      "End with a clear link to this position so the interviewer has a natural follow-up"
+    ],
+    "tags": ["introduction", "pitch", "structure"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-conflict-teammate-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Tell me about a time you had a conflict with a teammate. How did you handle it?",
+    "keyPoints": [
+      "Use STAR: Situation, Task, Action, Result; pick a real professional disagreement (e.g. technical approach, code review, ownership), not a personal clash",
+      "Show you listened first and tried to understand the other person's goals and constraints",
+      "Describe concrete actions: a private conversation, focusing on data or user impact, proposing options or a small experiment, involving a lead only if needed",
+      "Give a clear outcome and how the working relationship continued afterwards",
+      "Avoid blaming; end with what you learned about collaboration"
+    ],
+    "tags": ["conflict", "teamwork", "communication", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-tight-deadline-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Describe a time you had to deliver under a tight deadline.",
+    "keyPoints": [
+      "STAR structure with the actual constraint (scope, time, people) stated clearly",
+      "Show prioritization: what was must-have versus nice-to-have, and how you negotiated scope with stakeholders",
+      "Mention communicating risks early rather than silently working overtime",
+      "Explain how you protected quality (tests on critical paths, feature flags, follow-up tasks for shortcuts)",
+      "Close with a measurable result and what you would plan differently next time"
+    ],
+    "tags": ["deadlines", "prioritization", "scope", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-mistake-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "Tell me about a mistake you made at work and what you learned from it.",
+    "keyPoints": [
+      "Choose a real mistake with meaningful impact, not a disguised strength",
+      "Take ownership without excuses; explain how you found out and how quickly you raised it",
+      "Describe the fix and the mitigation for users or the team",
+      "Most important: the lasting change you made (a test, checklist, monitoring, review step) so it does not happen again",
+      "Keep the tone factual and reflective"
+    ],
+    "tags": ["mistakes", "ownership", "reflection", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-learn-fast-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Tell me about a time you had to learn a new technology quickly.",
+    "keyPoints": [
+      "Set the context: why the new technology was needed and the time available",
+      "Describe a concrete learning approach: official docs, a small spike or prototype, reading existing code, asking experienced colleagues",
+      "Show how you applied it to real work quickly and verified your understanding (code review, tests)",
+      "Give the result and how you shared knowledge with the team (notes, demo, docs)",
+      "Reflect on how you approach learning now"
+    ],
+    "tags": ["learning", "adaptability", "growth", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-disagree-decision-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "Tell me about a time you disagreed with a decision made by your manager or team. What did you do?",
+    "keyPoints": [
+      "Show you raised the concern constructively, at the right time and in the right forum, with data or examples rather than opinion",
+      "Demonstrate you understood the reasons behind the decision (business constraints, deadlines)",
+      "Offer alternatives or a way to reduce risk, such as a trial, metrics to watch, or a review date",
+      "If the decision stood, show \"disagree and commit\": you supported it fully and did not undermine it",
+      "Share the outcome and what you learned, whether or not your view was adopted"
+    ],
+    "tags": ["disagreement", "influence", "communication", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-stakeholders-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "How do you work with clients or non-technical stakeholders, especially when requirements are unclear or keep changing?",
+    "keyPoints": [
+      "Clarify the underlying goal and success criteria before discussing solutions",
+      "Explain technical trade-offs in plain language: cost, time, risk, and user impact",
+      "Make requirements concrete early with mockups, prototypes or written acceptance criteria",
+      "Manage change openly: show the impact on scope and timeline and agree on priorities together",
+      "Use a STAR example with a measurable result, and show regular communication (demos, status updates)"
+    ],
+    "tags": ["stakeholders", "clients", "communication", "requirements"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-feedback-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "How do you give and receive feedback? Share an example.",
+    "keyPoints": [
+      "Receiving: listen without getting defensive, ask clarifying questions, act on it and follow up to show change",
+      "Giving: be timely, specific and private, focus on behaviour and impact rather than personality, suggest a way forward",
+      "Mention everyday channels such as code reviews: explain the why, separate blocking issues from suggestions",
+      "Use one concrete STAR example with an outcome",
+      "Reflect on how feedback has improved your work"
+    ],
+    "tags": ["feedback", "code-review", "communication", "growth"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-performance-problem-01",
+    "topic": "behavioral",
+    "level": "senior",
+    "question": "Tell me about a performance problem you diagnosed and solved in a frontend application.",
+    "keyPoints": [
+      "Describe the symptom and the user or business impact (slow load, janky interaction, poor Core Web Vitals)",
+      "Show a measurement-first approach: profiling tools (browser Performance panel, React Profiler, Lighthouse, real-user metrics) to find the actual bottleneck",
+      "Explain the root cause and the fix in technical detail (e.g. unnecessary re-renders, large bundle, unoptimized images, long tasks)",
+      "Give before-and-after numbers from your own measurement; do not exaggerate",
+      "Mention how you prevented regressions (performance budgets, monitoring, CI checks)"
+    ],
+    "tags": ["performance", "debugging", "profiling", "star"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-why-this-company-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Why do you want to work at this company?",
+    "keyPoints": [
+      "Show real research: the product, its users, the tech stack, recent launches or engineering blog posts",
+      "Connect what the company needs with your skills and experience",
+      "Explain what you want to learn or contribute, and why this role fits your next career step",
+      "Be specific and genuine; avoid answers that could apply to any company or focus only on salary and perks"
+    ],
+    "tags": ["motivation", "company-research", "fit"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-weakness-01",
+    "topic": "behavioral",
+    "level": "mid",
+    "question": "What is your biggest weakness?",
+    "keyPoints": [
+      "Pick a real, non-critical weakness relevant to work, not a disguised strength like \"I work too hard\"",
+      "Give a brief example of how it affected your work",
+      "Describe the concrete steps you are taking to improve it",
+      "Show evidence of progress, which demonstrates self-awareness and a growth mindset"
+    ],
+    "tags": ["self-awareness", "growth", "weakness"],
+    "sources": [],
+    "needsReview": false
+  },
+  {
+    "id": "beh-questions-for-interviewer-01",
+    "topic": "behavioral",
+    "level": "junior",
+    "question": "Do you have any questions for us?",
+    "keyPoints": [
+      "Always prepare a few questions; saying \"no\" can signal low interest",
+      "Ask about the team and work: how the frontend team is structured, how code review and releases work, what the first months in the role look like",
+      "Ask about challenges and success: the biggest technical challenges now, how success is measured for this role",
+      "Ask about growth and culture: mentoring, learning time, how decisions are made",
+      "Avoid questions answered on the website, and save salary details for the appropriate stage unless the interviewer raises it"
+    ],
+    "tags": ["questions", "closing", "company-research"],
+    "sources": [],
+    "needsReview": false
+  }
+]

@@ -1,0 +1,250 @@
+[
+  {
+    "id": "sec-xss-prevention-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "What is XSS, what are its main types, and how do you prevent it in a React application?",
+    "keyPoints": [
+      "Cross-site scripting means attacker-controlled script runs in your page with the user's privileges",
+      "Types: stored (saved on the server), reflected (echoed from the request) and DOM-based (client code writes untrusted data into a dangerous sink)",
+      "React escapes values rendered as JSX text and attributes, which blocks the most common cases",
+      "Risky spots remain: dangerouslySetInnerHTML, innerHTML via refs, eval/new Function, and user-supplied URLs in href or src (for example javascript: URLs)",
+      "If you must render HTML, sanitize it with a well-maintained library such as DOMPurify, and validate URL protocols against an allowlist",
+      "Add a Content Security Policy as defense in depth"
+    ],
+    "code": "import DOMPurify from 'dompurify'\n\nfunction Comment({ html }: { html: string }) {\n  const clean = DOMPurify.sanitize(html)\n  return <div dangerouslySetInnerHTML={{ __html: clean }} />\n}",
+    "tags": [
+      "xss",
+      "react",
+      "sanitization",
+      "dangerously-set-inner-html"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-csp-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "What is a Content Security Policy and how would you roll one out for an existing single-page app?",
+    "keyPoints": [
+      "CSP is a response header that tells the browser which sources of scripts, styles, images, frames and connections are allowed",
+      "Key directives: default-src, script-src, style-src, connect-src, img-src, frame-ancestors, object-src 'none', base-uri",
+      "A strict policy uses nonces or hashes (often with 'strict-dynamic') instead of host allowlists and avoids 'unsafe-inline' and 'unsafe-eval'",
+      "Roll out with Content-Security-Policy-Report-Only first, collect violation reports, fix inline scripts and handlers, then enforce",
+      "CSP reduces the impact of XSS but does not replace output encoding and sanitization",
+      "Some directives such as frame-ancestors are ignored when CSP is delivered via a meta tag, so prefer the HTTP header"
+    ],
+    "code": "# Sent as one header line; wrapped here for readability\nContent-Security-Policy:\n  script-src 'nonce-r4nd0m' 'strict-dynamic';\n  object-src 'none';\n  base-uri 'none';\n  frame-ancestors 'self'",
+    "tags": [
+      "csp",
+      "xss",
+      "http-headers"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+      "https://web.dev/articles/strict-csp"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-csrf-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "What is CSRF, and how do SameSite cookies and CSRF tokens protect against it?",
+    "keyPoints": [
+      "CSRF tricks a logged-in user's browser into sending a state-changing request to your site; it works because the browser attaches cookies automatically",
+      "SameSite=Lax or Strict stops cookies from being sent on most cross-site requests, which blocks classic CSRF, but it should be one layer, not the only one",
+      "Synchronizer tokens (server-stored, sent in a form field or header) or signed double-submit cookies prove the request came from your own page",
+      "Checking the Origin (or Referer) header on state-changing requests is a cheap extra layer",
+      "Never change state with GET; requiring a custom header or JSON content type forces a CORS preflight for cross-origin callers",
+      "Bearer tokens in an Authorization header are not sent automatically, so they avoid CSRF but shift the risk to XSS token theft"
+    ],
+    "tags": [
+      "csrf",
+      "samesite",
+      "cookies",
+      "tokens"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "https://owasp.org/www-community/attacks/csrf"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-clickjacking-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "What is clickjacking and how do you prevent your site from being framed by an attacker?",
+    "keyPoints": [
+      "Clickjacking loads your site in an invisible or disguised iframe so the user clicks real buttons on your page without realizing it",
+      "Send Content-Security-Policy: frame-ancestors 'none' (or 'self' or a list of trusted origins) to control who can embed you",
+      "X-Frame-Options: DENY or SAMEORIGIN is the older header; keep it for legacy browsers, while frame-ancestors is the modern standard",
+      "frame-ancestors only works as an HTTP header, not in a meta tag",
+      "JavaScript frame-busting scripts are unreliable and should not be the main defense"
+    ],
+    "code": "Content-Security-Policy: frame-ancestors 'self'\nX-Frame-Options: SAMEORIGIN",
+    "tags": [
+      "clickjacking",
+      "csp",
+      "frame-ancestors",
+      "http-headers"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html",
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-token-storage-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "Where should a single-page app store authentication tokens: localStorage or cookies? Explain the trade-offs.",
+    "keyPoints": [
+      "localStorage is readable by any script on the origin, so one XSS bug lets an attacker exfiltrate long-lived tokens and use them anywhere",
+      "HttpOnly, Secure, SameSite cookies cannot be read by JavaScript, so XSS can still make requests while the page is open but cannot steal the token itself",
+      "Cookies are sent automatically, so you need CSRF defenses (SameSite plus tokens or Origin checks)",
+      "A common pattern: short-lived access token kept in memory, refresh token in an HttpOnly cookie with rotation",
+      "A backend-for-frontend (BFF) keeps OAuth tokens on the server entirely and gives the browser only a session cookie",
+      "Whatever the choice, preventing XSS is the real foundation; storage choice limits the damage"
+    ],
+    "tags": [
+      "authentication",
+      "tokens",
+      "cookies",
+      "localstorage"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-supply-chain-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "How do you manage dependency and supply-chain risk in a frontend project?",
+    "keyPoints": [
+      "Every npm package, including transitive ones, runs with your app's privileges in the browser and often in CI through install scripts",
+      "Commit the lockfile and use frozen installs in CI so builds are reproducible",
+      "Run audits (npm audit, pnpm audit) and automated update tools like Dependabot or Renovate, and review changes before merging",
+      "Watch for typosquatting and hijacked maintainer accounts; prefer fewer, well-maintained dependencies and restrict install scripts where possible",
+      "Use Subresource Integrity (integrity attribute) for scripts and styles loaded from a CDN",
+      "Limit CI secrets and token scopes so a compromised package cannot publish or deploy"
+    ],
+    "code": "<script\n  src=\"https://cdn.example.com/lib@1.2.3/lib.min.js\"\n  integrity=\"sha384-...\"\n  crossorigin=\"anonymous\"></script>",
+    "tags": [
+      "supply-chain",
+      "dependencies",
+      "npm",
+      "sri"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html",
+      "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-cors-not-boundary-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "Why is CORS not a security boundary for your server? What actually protects the API?",
+    "keyPoints": [
+      "CORS only controls whether browser JavaScript may read a cross-origin response; it does not stop requests from reaching the server",
+      "Simple requests (for example a form-style POST) are sent without a preflight, so side effects can happen even when the response is blocked",
+      "curl, scripts and mobile apps ignore CORS entirely",
+      "The API must enforce authentication, authorization on every request, CSRF protection for cookie-based sessions, input validation and rate limiting",
+      "Misconfigurations such as reflecting any Origin together with Access-Control-Allow-Credentials: true let malicious sites read user data"
+    ],
+    "tags": [
+      "cors",
+      "api-security",
+      "authorization"
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-open-redirect-01",
+    "topic": "security",
+    "level": "junior",
+    "question": "What is an open redirect, and how do you safely handle a returnTo or next parameter after login?",
+    "keyPoints": [
+      "An open redirect lets an attacker craft a link on your trusted domain that forwards users to a malicious site, which helps phishing and can leak OAuth codes or tokens",
+      "Never redirect to a raw query parameter value",
+      "Prefer an allowlist of destinations, or accept only same-origin relative paths",
+      "Parse with the URL constructor against your origin and compare url.origin; naive checks like startsWith('/') miss //evil.com and /\\evil.com",
+      "Fall back to a safe default page when validation fails"
+    ],
+    "code": "function safeRedirect(target: string | null): string {\n  if (!target) return '/'\n  try {\n    const url = new URL(target, window.location.origin)\n    return url.origin === window.location.origin\n      ? url.pathname + url.search + url.hash\n      : '/'\n  } catch {\n    return '/'\n  }\n}",
+    "tags": [
+      "open-redirect",
+      "url-validation",
+      "authentication"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+      "https://developer.mozilla.org/en-US/docs/Web/API/URL/URL"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-bundle-secrets-01",
+    "topic": "security",
+    "level": "mid",
+    "question": "Can you keep an API key secret in a frontend bundle? How should secrets be handled in React or Next.js apps?",
+    "keyPoints": [
+      "No: everything shipped to the browser, including environment variables inlined at build time and any source maps you publish, is public",
+      "Build tools only expose prefixed variables to the client, such as NEXT_PUBLIC_ in Next.js or VITE_ in Vite; anything with that prefix must be safe to publish",
+      "Call third-party APIs that need secret keys from a server: an API route, server action, serverless function or BFF that adds the key",
+      "Use publishable or restricted keys (by domain, scope or quota) when a key must live in the client",
+      "If a secret leaks, rotate it immediately; removing it from git history alone is not enough"
+    ],
+    "tags": [
+      "secrets",
+      "environment-variables",
+      "nextjs",
+      "build"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/guides/environment-variables",
+      "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "sec-oauth-pkce-01",
+    "topic": "security",
+    "level": "senior",
+    "question": "How should a single-page app implement OAuth 2.0 login, and what does PKCE protect against?",
+    "keyPoints": [
+      "SPAs are public clients and cannot keep a client secret; the recommended flow is Authorization Code with PKCE, and the implicit flow is discouraged",
+      "The app creates a random code_verifier, sends code_challenge = BASE64URL(SHA-256(verifier)) with method S256, then proves possession by sending the verifier when exchanging the code",
+      "PKCE stops an attacker who intercepts the authorization code from redeeming it",
+      "Also send and verify a random state value (CSRF protection), and register exact redirect URIs",
+      "Keep access tokens short-lived; use refresh token rotation or a backend-for-frontend so long-lived tokens are not exposed to JavaScript"
+    ],
+    "code": "const bytes = crypto.getRandomValues(new Uint8Array(32))\nconst verifier = base64url(bytes) // your base64url helper\nconst hash = await crypto.subtle.digest(\n  'SHA-256', new TextEncoder().encode(verifier))\nconst challenge = base64url(new Uint8Array(hash))\n// authorize?...&code_challenge=${challenge}&code_challenge_method=S256&state=${state}",
+    "tags": [
+      "oauth",
+      "pkce",
+      "authentication",
+      "spa"
+    ],
+    "sources": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html",
+      "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest"
+    ],
+    "needsReview": false
+  }
+]

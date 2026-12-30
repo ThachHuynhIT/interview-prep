@@ -1,0 +1,240 @@
+[
+  {
+    "id": "nextjs-layouts-pages-01",
+    "topic": "nextjs",
+    "level": "junior",
+    "question": "In the Next.js App Router, how do layouts and pages work, and what other special files do you use in a route segment?",
+    "keyPoints": [
+      "Routing follows the file system: folders under app/ are route segments, and a page.tsx makes a segment publicly reachable",
+      "layout.tsx wraps its child pages and nested layouts with shared UI. When you navigate between its children it stays mounted, so it keeps its state and does not re-render",
+      "The root layout is required and must render the <html> and <body> tags",
+      "Other special files: loading.tsx (a Suspense fallback), error.tsx (an error boundary, which must be a Client Component), not-found.tsx, and template.tsx (like a layout but remounts on navigation)",
+      "Layouts and pages are Server Components by default. Dynamic segments use [slug], route groups (folder) organize files without changing the URL, and since Next.js 15 params is a Promise you await"
+    ],
+    "tags": [
+      "app-router",
+      "layouts",
+      "routing"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/getting-started/layouts-and-pages",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/layout"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-use-client-boundary-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "In a Next.js App Router app, which patterns do you use to combine Server and Client Components without shipping too much JavaScript?",
+    "keyPoints": [
+      "Components in app/ are Server Components by default. Add 'use client' only to interactive leaves (a like button, a search box), not to a whole page or layout, because every module a client file imports joins the client bundle",
+      "Interleaving: a Client Component cannot import a Server Component, but a Server Component can pass one to it as children or another prop, so server-rendered content can sit inside client wrappers such as modals or tabs",
+      "Context providers: put the provider in a small 'use client' file and render it from a server layout, as deep in the tree as practical",
+      "Third-party components that use client-only features but lack 'use client' need a thin client wrapper (or re-export) before you can render them from a Server Component",
+      "Prevent environment poisoning: only NEXT_PUBLIC_ environment variables reach the browser (others become empty strings), and importing 'server-only' in modules that hold secrets turns an accidental client import into a build error"
+    ],
+    "code": "// app/ui/modal.tsx\n'use client';\nimport { useState } from 'react';\nexport function Modal({ children }: { children: React.ReactNode }) {\n  const [open, setOpen] = useState(false);\n  return open ? <dialog open>{children}</dialog> : <button onClick={() => setOpen(true)}>Open</button>;\n}\n\n// app/page.tsx (Server Component)\nexport default function Page() {\n  return <Modal><ServerRenderedCart /></Modal>;\n}",
+    "tags": [
+      "server-components",
+      "client-components",
+      "composition",
+      "bundle-size"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/getting-started/server-and-client-components",
+      "https://nextjs.org/docs/app/api-reference/directives/use-client"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-rendering-modes-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "Explain static rendering, dynamic rendering and streaming in Next.js. What makes a route dynamic?",
+    "keyPoints": [
+      "Static: HTML is rendered at build time (or when revalidated) and served from cache or a CDN. This is the default when a route uses no request-time data",
+      "Dynamic: the route is rendered for each request. Using request-time APIs such as cookies(), headers() or searchParams, or uncached data such as fetch with cache: 'no-store', makes it dynamic",
+      "Streaming: the server sends HTML in chunks. loading.tsx or <Suspense> boundaries show a fallback while slower parts render, which improves time to first byte and first paint",
+      "Incremental Static Regeneration keeps a page static but regenerates it on a timer or on demand",
+      "The build output shows which routes are static and which are dynamic. Newer versions (Partial Prerendering / Cache Components) can serve a static shell and stream in the dynamic parts, but those details vary by version"
+    ],
+    "tags": [
+      "rendering",
+      "streaming",
+      "static-generation",
+      "isr"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/loading",
+      "https://nextjs.org/docs/app/getting-started/fetching-data"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-caching-revalidation-01",
+    "topic": "nextjs",
+    "level": "senior",
+    "question": "How do data fetching, caching and revalidation work in the Next.js App Router, and what changed between versions?",
+    "keyPoints": [
+      "Fetch data directly in async Server Components (fetch, an ORM, the database), start independent requests in parallel with Promise.all, and use React cache() to deduplicate non-fetch calls within a request",
+      "The defaults changed: in Next.js 14, fetch was cached by default. From Next.js 15 it is not, so you opt in with cache: 'force-cache' or next: { revalidate }. Next.js 16 adds Cache Components with 'use cache', cacheLife and cacheTag",
+      "Time-based revalidation: next: { revalidate: 60 } on a fetch, or a route-level revalidate export when Cache Components is not enabled",
+      "On-demand revalidation: tag the data (next: { tags }) and call revalidateTag or revalidatePath from a Server Action or Route Handler. In Next.js 16, revalidateTag takes a cacheLife profile such as 'max', and updateTag gives read-your-own-writes inside Server Actions",
+      "Revalidation is stale-while-revalidate: the next request may get the stale version while fresh data is generated in the background"
+    ],
+    "code": "// Server Component\nconst res = await fetch('https://api.example.com/posts', {\n  next: { tags: ['posts'], revalidate: 3600 },\n});\n\n// Server Action, after a mutation\n'use server';\nimport { revalidateTag } from 'next/cache';\nexport async function publishPost() {\n  // ...save to the database\n  revalidateTag('posts', 'max');\n}",
+    "tags": [
+      "data-fetching",
+      "caching",
+      "revalidation",
+      "isr"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/functions/fetch",
+      "https://nextjs.org/docs/app/api-reference/functions/revalidateTag"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-route-handlers-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "What are Route Handlers in Next.js, when would you use one, and when should you avoid it?",
+    "keyPoints": [
+      "A route.ts file in app/ exports functions named after HTTP methods (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS). Calling a method that is not exported returns 405",
+      "They use the Web Request and Response APIs, with NextRequest and NextResponse helpers for cookies and URLs. A route.ts cannot sit in the same segment as a page.tsx",
+      "Good uses: webhooks, public APIs for mobile apps or third parties, OAuth callbacks, and proxying to other services",
+      "Avoid calling your own Route Handler from a Server Component. Query the data source directly instead, and use Server Actions for your own UI's mutations",
+      "Caching depends on the version: in Next.js 14, GET handlers were cached by default. From Next.js 15 they are not, and you opt in, for example with dynamic = 'force-static' when Cache Components is not enabled"
+    ],
+    "code": "// app/api/webhooks/route.ts\nexport async function POST(request: Request) {\n  const event = await request.json();\n  // verify the signature, then handle the event\n  return Response.json({ received: true });\n}",
+    "tags": [
+      "route-handlers",
+      "api",
+      "app-router"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/route"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-server-actions-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "What are Server Actions (Server Functions), how do you use them with forms, and what security concerns do they raise?",
+    "keyPoints": [
+      "They are async functions marked with 'use server' (at the top of the function body or of the file) that run on the server. Client code can call them, or you can pass them to <form action>",
+      "Behind the scenes they are invoked with a POST request. Forms rendered by Server Components keep working before JavaScript loads (progressive enhancement)",
+      "After a mutation, call revalidatePath or revalidateTag to refresh data, or redirect()",
+      "Treat every action as a public endpoint that anyone can call directly. Validate input on the server and check authentication and authorization inside each action",
+      "Pair them with React's useActionState for results and pending state, useFormStatus for a pending submit button, and useOptimistic for optimistic UI. They are designed for mutations, not for fetching data"
+    ],
+    "code": "// app/actions.ts\n'use server';\nimport { revalidatePath } from 'next/cache';\n\nexport async function createTodo(formData: FormData) {\n  const session = await getSession(); // your auth helper\n  if (!session) throw new Error('Unauthorized');\n  const title = String(formData.get('title') ?? '').trim();\n  if (!title) return { error: 'Title is required' };\n  await db.todo.create({ data: { title, userId: session.userId } });\n  revalidatePath('/todos');\n}",
+    "tags": [
+      "server-actions",
+      "forms",
+      "mutations",
+      "security"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/directives/use-server",
+      "https://react.dev/reference/rsc/use-server"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-metadata-seo-01",
+    "topic": "nextjs",
+    "level": "junior",
+    "question": "How do you handle SEO metadata in the Next.js App Router?",
+    "keyPoints": [
+      "Export a static metadata object, or an async generateMetadata function for dynamic values, from layout.tsx or page.tsx. Both work only in Server Components",
+      "Metadata merges down the route tree. A title.template in the root layout gives consistent page titles",
+      "Next.js generates the <head> tags for you: title, description, Open Graph, Twitter cards, canonical URLs (alternates) and robots",
+      "File conventions cover the rest: favicon.ico, icon, opengraph-image, robots.ts and sitemap.ts",
+      "Good SEO also needs server-rendered content, semantic HTML and correct status codes, for example calling notFound() for missing items"
+    ],
+    "code": "export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {\n  const { slug } = await params;\n  const post = await getPost(slug);\n  return { title: post.title, description: post.excerpt };\n}",
+    "tags": [
+      "metadata",
+      "seo",
+      "app-router"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/functions/generate-metadata"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-middleware-proxy-01",
+    "topic": "nextjs",
+    "level": "mid",
+    "question": "What is Next.js middleware (called Proxy in Next.js 16), what is it good for, and what should you not do in it?",
+    "keyPoints": [
+      "It is a single middleware.ts file, renamed to proxy.ts in Next.js 16 (middleware is deprecated there), at the project root or in src/. It runs before a request completes",
+      "Use it to redirect or rewrite based on the request (locale, A/B tests, an optimistic auth check) and to set headers or cookies",
+      "Use the matcher config to limit which paths it runs on, for example to exclude static assets and images",
+      "It is not meant for slow data fetching or as your only authorization layer. Repeat the real access checks close to the data, in Server Components, Server Actions and Route Handlers",
+      "The runtime has changed over time: middleware originally ran on the Edge runtime, the Node.js runtime became stable in 15.5, and Proxy defaults to Node.js in Next.js 16"
+    ],
+    "code": "// proxy.ts (middleware.ts before Next.js 16)\nimport { NextResponse, type NextRequest } from 'next/server';\n\nexport function proxy(request: NextRequest) {\n  if (!request.cookies.has('session')) {\n    return NextResponse.redirect(new URL('/login', request.url));\n  }\n}\nexport const config = { matcher: ['/dashboard/:path*'] };",
+    "tags": [
+      "middleware",
+      "proxy",
+      "routing",
+      "auth"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/proxy"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-static-export-01",
+    "topic": "nextjs",
+    "level": "senior",
+    "question": "What do you give up when you use output: 'export' to deploy a Next.js app as a purely static site?",
+    "keyPoints": [
+      "With output: 'export', next build writes static HTML, CSS and JS to the out/ folder, which any static host or CDN can serve without a Node.js server",
+      "Server Components still work, but they run at build time. Client Components and client-side data fetching work normally",
+      "Anything that needs a server at request time is unsupported: cookies() and headers(), Proxy/middleware, rewrites, redirects and headers config, ISR, Server Actions, Draft Mode, and Route Handlers that read the Request",
+      "Dynamic routes need generateStaticParams, and dynamicParams must not be true",
+      "next/image's default optimization loader does not work. Use a custom loader (an image CDN) or unoptimized images"
+    ],
+    "tags": [
+      "static-export",
+      "deployment",
+      "limitations"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/guides/static-exports"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "nextjs-image-font-01",
+    "topic": "nextjs",
+    "level": "junior",
+    "question": "What do next/image and next/font do for performance, and what do you need to configure?",
+    "keyPoints": [
+      "next/image serves resized images in the right sizes through srcset, in modern formats such as WebP, and lazy-loads by default",
+      "It needs width and height (or fill) so the browser reserves the space, which prevents layout shift (CLS). Set the sizes prop for responsive or fill images so the browser picks the right file",
+      "For the above-the-fold LCP image, turn off lazy loading. That used to be the priority prop, which Next.js 16 deprecates in favor of preload or loading=\"eager\"",
+      "Remote images must be allowed through images.remotePatterns in next.config",
+      "next/font downloads Google or local fonts at build time and self-hosts them, so the browser sends no requests to Google. It also generates fallback font metrics to reduce layout shift"
+    ],
+    "tags": [
+      "images",
+      "fonts",
+      "core-web-vitals",
+      "performance"
+    ],
+    "sources": [
+      "https://nextjs.org/docs/app/api-reference/components/image",
+      "https://nextjs.org/docs/app/api-reference/components/font"
+    ],
+    "needsReview": false
+  }
+]

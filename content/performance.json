@@ -1,0 +1,243 @@
+[
+  {
+    "id": "perf-core-web-vitals-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "What are the Core Web Vitals, what are the thresholds for a good score, and what typically hurts each one?",
+    "keyPoints": [
+      "LCP (Largest Contentful Paint) measures loading: good is 2.5s or less; hurt by slow server response (TTFB), render-blocking CSS/JS, and a late-discovered or heavy hero image",
+      "INP (Interaction to Next Paint) measures responsiveness across all interactions: good is 200ms or less; hurt by long tasks, heavy event handlers and large re-renders; it replaced FID in March 2024",
+      "CLS (Cumulative Layout Shift) measures visual stability: good is 0.1 or less; hurt by images and embeds without dimensions, late-injected banners or ads, and web font swaps",
+      "Google assesses them at the 75th percentile of real page loads, split by mobile and desktop",
+      "Fixes: preload and prioritize the LCP image, break up long tasks and yield to the main thread, reserve space with width/height or aspect-ratio"
+    ],
+    "tags": ["core-web-vitals", "lcp", "inp", "cls"],
+    "sources": [
+      "https://web.dev/articles/vitals",
+      "https://web.dev/articles/inp"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-critical-rendering-path-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "Describe the critical rendering path. What blocks the first render and how do you optimize it?",
+    "keyPoints": [
+      "The browser parses HTML into the DOM and CSS into the CSSOM, combines them into the render tree, then runs layout, paint and composite",
+      "CSS is render-blocking: the page does not paint until the CSS in the head is loaded and parsed",
+      "Classic <script> tags without defer or async block HTML parsing, and they also wait for preceding CSS to load",
+      "Use defer (or type=\"module\", deferred by default) for app scripts and async for independent third-party scripts",
+      "Reduce the number, size and round trips of critical resources: inline critical CSS, load the rest non-blocking, minify and compress, and preload important late-discovered resources",
+      "Server rendering or static generation gets meaningful HTML on screen before JS hydrates"
+    ],
+    "code": "<head>\n  <link rel=\"stylesheet\" href=\"/app.css\" />\n  <script src=\"/app.js\" defer></script>\n  <script src=\"https://example.com/analytics.js\" async></script>\n</head>",
+    "tags": ["critical-rendering-path", "render-blocking", "loading"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Critical_rendering_path",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-code-splitting-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "What is code splitting and lazy loading? How do you do it in React?",
+    "keyPoints": [
+      "Code splitting breaks one large bundle into chunks so users download only the code they need for the current view",
+      "Dynamic import() tells the bundler to create a separate chunk that is loaded on demand",
+      "In React, React.lazy with a dynamic import plus a <Suspense> fallback lazy-loads a component",
+      "Split by route first, then heavy, rarely used components such as charts, editors and modals; Next.js splits per route automatically and offers next/dynamic",
+      "Avoid over-splitting into many tiny chunks and request waterfalls; prefetch likely-next chunks on hover or when idle"
+    ],
+    "code": "import { lazy, Suspense } from 'react';\n\nconst Chart = lazy(() => import('./Chart'));\n\nfunction Dashboard() {\n  return (\n    <Suspense fallback={<Spinner />}>\n      <Chart />\n    </Suspense>\n  );\n}",
+    "tags": ["code-splitting", "lazy-loading", "react-lazy"],
+    "sources": [
+      "https://react.dev/reference/react/lazy",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-bundle-analysis-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "Your JavaScript bundle is too big. How do you analyze it, and how does tree shaking help?",
+    "keyPoints": [
+      "Visualize the bundle with a tool such as webpack-bundle-analyzer, rollup-plugin-visualizer, source-map-explorer or @next/bundle-analyzer",
+      "Look for large dependencies, duplicate copies of a library, unused locales or polyfills, and code that should be lazy-loaded",
+      "Tree shaking removes unused exports and relies on the static structure of ES modules; CommonJS require is hard to analyze and usually is not shaken",
+      "Side effects block removal: the package.json sideEffects field tells the bundler which files are safe to drop",
+      "Prefer libraries with ESM builds and named imports, replace heavy libraries with lighter ones or native APIs, and watch barrel files that pull in more than needed",
+      "Add a bundle size budget to CI so regressions are caught in review"
+    ],
+    "tags": ["bundle-size", "tree-shaking", "build-tools"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Tree_shaking"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-images-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "How do you optimize images on a web page?",
+    "keyPoints": [
+      "Use modern formats such as AVIF or WebP with a fallback, and compress appropriately",
+      "Serve the right size for each device with srcset and sizes (or <picture> for art direction)",
+      "Always set width and height (or aspect-ratio) so the browser reserves space and avoids layout shift",
+      "Use loading=\"lazy\" for below-the-fold images, but never lazy-load the LCP image; give it fetchpriority=\"high\" instead",
+      "Serve images from a CDN or image service, or use a framework component such as next/image that handles sizing and formats"
+    ],
+    "code": "<img\n  src=\"hero-800.avif\"\n  srcset=\"hero-400.avif 400w, hero-800.avif 800w, hero-1600.avif 1600w\"\n  sizes=\"(max-width: 600px) 100vw, 800px\"\n  width=\"800\" height=\"450\"\n  fetchpriority=\"high\"\n  alt=\"Product dashboard\" />",
+    "tags": ["images", "responsive-images", "lcp"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img",
+      "https://web.dev/articles/fetch-priority"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-caching-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "How would you set up HTTP caching for a single-page app's HTML and static assets?",
+    "keyPoints": [
+      "Give static assets content-hashed file names (e.g. app.3f9a2c.js) so each build produces new URLs",
+      "Serve hashed assets with Cache-Control: public, max-age=31536000, immutable so browsers and CDNs keep them for a year without revalidating",
+      "Serve the HTML with Cache-Control: no-cache so the browser revalidates every time (with ETag or Last-Modified) and picks up new asset URLs after a deploy",
+      "no-cache means store but revalidate before use; no-store means never store, which is for sensitive responses",
+      "stale-while-revalidate can serve a cached response while fetching a fresh one in the background; a service worker adds offline and custom caching strategies"
+    ],
+    "code": "# hashed assets\nCache-Control: public, max-age=31536000, immutable\n\n# index.html\nCache-Control: no-cache",
+    "tags": ["http-caching", "cache-control", "cdn"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+      "https://web.dev/articles/http-cache"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-reflow-repaint-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "What is the difference between reflow (layout) and repaint? What is layout thrashing?",
+    "keyPoints": [
+      "Reflow (layout) recalculates the size and position of elements; it is triggered by changes to geometry such as width, height, font size, or adding and removing DOM nodes",
+      "Repaint redraws pixels without changing geometry, for example a color or background change; it is cheaper than layout",
+      "Changing transform or opacity can skip both and be handled at the composite step",
+      "Layout thrashing happens when code alternates DOM writes with reads of layout values such as offsetHeight or getBoundingClientRect, forcing synchronous layout over and over",
+      "Fix by batching all reads before writes, using requestAnimationFrame for visual updates, and letting a framework batch DOM updates"
+    ],
+    "code": "// Thrashing: read-write-read-write\nitems.forEach((el) => { el.style.width = box.offsetWidth + 'px'; });\n\n// Better: read once, then write\nconst w = box.offsetWidth;\nitems.forEach((el) => { el.style.width = w + 'px'; });",
+    "tags": ["reflow", "repaint", "layout-thrashing", "rendering"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Reflow",
+      "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-long-tasks-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "What is a long task, and how do you keep the main thread responsive when you have heavy JavaScript work?",
+    "keyPoints": [
+      "A long task is any main-thread task that runs longer than 50ms; while it runs the browser cannot respond to input or paint, which shows up as poor INP",
+      "Find them in the DevTools Performance panel, or in the field with the Long Tasks and Long Animation Frames (LoAF) APIs",
+      "Break work into smaller chunks and yield back to the main thread between them, e.g. with scheduler.yield() where supported or a setTimeout-based fallback",
+      "Do the urgent visual update first and defer non-urgent work; in React, useTransition and useDeferredValue mark updates as interruptible",
+      "Move CPU-heavy, DOM-free work (parsing, image processing, large computations) to a Web Worker",
+      "Reduce the work itself: less JavaScript shipped, fewer and cheaper third-party scripts, and debounced handlers"
+    ],
+    "code": "async function processAll(items) {\n  for (const item of items) {\n    process(item);\n    await new Promise((r) => setTimeout(r, 0)); // yield to the browser\n  }\n}",
+    "tags": ["long-tasks", "main-thread", "inp", "web-workers"],
+    "sources": [
+      "https://web.dev/articles/optimize-long-tasks",
+      "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongTaskTiming"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-virtualization-01",
+    "topic": "performance",
+    "level": "mid",
+    "question": "You need to render a list or table with 10,000 rows. How do you keep it fast?",
+    "keyPoints": [
+      "Rendering every row creates a huge DOM, which makes mounting, layout, memory and updates slow",
+      "Virtualization (windowing) renders only the rows in or near the viewport plus a small overscan, and uses spacers or transforms to keep the full scroll height",
+      "Libraries such as react-window or TanStack Virtual handle this; fixed row heights are simplest, variable heights need measurement",
+      "Trade-offs: browser find-in-page cannot see off-screen rows, screen readers may need aria-rowcount / aria-rowindex, and scroll restoration needs care",
+      "Alternatives: pagination or infinite loading from the server, or content-visibility: auto to skip rendering work for off-screen sections",
+      "Also keep each row cheap: stable keys, memoized row components, and no heavy work during render"
+    ],
+    "tags": ["virtualization", "long-lists", "react"],
+    "sources": [
+      "https://web.dev/articles/virtualize-long-lists-react-window",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-react-profiling-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "A React page feels sluggish when the user types or interacts. How do you find and fix the cause?",
+    "keyPoints": [
+      "Measure first: record with the React DevTools Profiler to see which components rendered, how long they took and why, and use the browser Performance panel for the full picture",
+      "Common causes: state placed too high so a whole subtree re-renders, context values recreated every render, new object or function props breaking memoization, and expensive computation during render",
+      "Fixes: move state down or lift content up as children, split contexts, use React.memo, useMemo and useCallback where profiling shows a benefit, or let the React Compiler memoize automatically",
+      "Keep input responsive with useTransition or useDeferredValue so expensive updates do not block typing; the slow child must be wrapped in memo for useDeferredValue to skip re-rendering it on each keystroke",
+      "Virtualize long lists and move heavy computation out of render or off the main thread",
+      "Profile a production build and confirm the improvement with numbers, not guesses"
+    ],
+    "code": "const Results = memo(function Results({ query }) { /* slow list */ });\n\nfunction Search() {\n  const [query, setQuery] = useState('');\n  const deferredQuery = useDeferredValue(query);\n  return (\n    <>\n      <input value={query} onChange={(e) => setQuery(e.target.value)} />\n      <Results query={deferredQuery} />\n    </>\n  );\n}",
+    "tags": ["react", "profiling", "re-renders", "memoization"],
+    "sources": [
+      "https://react.dev/reference/react/Profiler",
+      "https://react.dev/reference/react/useDeferredValue"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-resource-hints-01",
+    "topic": "performance",
+    "level": "junior",
+    "question": "What is the difference between preload, prefetch and preconnect?",
+    "keyPoints": [
+      "preload fetches a resource needed for the current page early, such as a font or a late-discovered LCP image; it requires the as attribute, which sets the request priority and type",
+      "prefetch fetches a resource likely needed for a future navigation at low priority, e.g. the next route's chunk",
+      "preconnect opens the connection to another origin early (DNS lookup, TCP and TLS), useful for a font or API host you will definitely use",
+      "dns-prefetch only resolves DNS and is a cheaper fallback",
+      "Use them sparingly: preloading too much competes for bandwidth with truly critical resources, and unused preloads trigger console warnings"
+    ],
+    "code": "<link rel=\"preconnect\" href=\"https://fonts.example.com\" crossorigin />\n<link rel=\"preload\" href=\"/fonts/inter.woff2\" as=\"font\" type=\"font/woff2\" crossorigin />\n<link rel=\"prefetch\" href=\"/chunks/settings.js\" />",
+    "tags": ["resource-hints", "preload", "prefetch", "preconnect"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preconnect"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "perf-field-vs-lab-01",
+    "topic": "performance",
+    "level": "senior",
+    "question": "What is the difference between lab and field performance data? Why can Lighthouse show a great score while real users have a bad experience?",
+    "keyPoints": [
+      "Lab data (Lighthouse, WebPageTest, DevTools) comes from one simulated device and network; it is reproducible and good for debugging and catching regressions in CI",
+      "Field data (real user monitoring) comes from actual users across devices, networks, caches and locations; sources include the Chrome UX Report (CrUX) and the web-vitals library sending metrics to your analytics",
+      "A standard Lighthouse navigation run loads the page without any user interaction, so it cannot measure INP; Total Blocking Time is used as the lab proxy (timespan mode or manual DevTools traces can capture real interactions)",
+      "Differences come from slower real devices, logged-in states, personalization, third-party scripts, cache state and user behavior after load such as scrolling and clicking",
+      "Use field data at the 75th percentile to decide what to fix, and lab tools to reproduce and verify the fix",
+      "Attribution data (e.g. which element was the LCP or which interaction was slow) makes field data actionable"
+    ],
+    "tags": ["rum", "lighthouse", "crux", "measurement"],
+    "sources": [
+      "https://web.dev/articles/lab-and-field-data-differences",
+      "https://developer.chrome.com/docs/crux"
+    ],
+    "needsReview": false
+  }
+]

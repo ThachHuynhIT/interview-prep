@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ts-unknown-any-never-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "What is the difference between any, unknown and never in TypeScript? When would you use each?",
+    "keyPoints": [
+      "any turns off type checking: it can be assigned to and from anything, and it silently spreads through your code",
+      "unknown is the type-safe top type: anything can be assigned to it, but you must narrow it (typeof, instanceof, a type guard or schema validation) before using it",
+      "Use unknown for untrusted data such as JSON.parse results, API responses and caught errors",
+      "never is the bottom type with no possible values: return type of functions that always throw or never finish, and the type left after all union cases are handled",
+      "never is used for exhaustiveness checks, and in conditional types to filter members out of a union"
+    ],
+    "code": "function parse(json: string): unknown {\n  return JSON.parse(json);\n}\nconst data = parse('{\"id\":1}');\n// data.id;  // error: 'data' is of type 'unknown'\nif (typeof data === 'object' && data !== null && 'id' in data) {\n  console.log(data.id); // narrowed\n}\nfunction fail(msg: string): never {\n  throw new Error(msg);\n}",
+    "tags": ["any", "unknown", "never", "type-safety"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/functions.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-interface-vs-type-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "What is the difference between an interface and a type alias? Which do you use and why?",
+    "keyPoints": [
+      "Both can describe object shapes, and classes can implement either when it is an object type",
+      "Only type aliases can name unions, primitives, tuples, and mapped or conditional types",
+      "Interfaces support declaration merging: two declarations with the same name combine; a type alias name cannot be redeclared",
+      "Interfaces extend with extends, which reports conflicting properties as errors; types compose with intersections (&), where conflicting properties can collapse to never",
+      "The TypeScript handbook suggests using interface until you need type-only features; the most important thing is a consistent team convention"
+    ],
+    "code": "interface User { id: string; name: string }\ninterface Admin extends User { permissions: string[] }\n\ntype Status = 'idle' | 'loading' | 'error'; // only possible with type\ntype WithTimestamps<T> = T & { createdAt: Date };",
+    "tags": ["interface", "type-alias", "declaration-merging"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-structural-typing-01",
+    "topic": "typescript",
+    "level": "junior",
+    "question": "TypeScript is described as structurally typed. What does that mean, and what are the consequences?",
+    "keyPoints": [
+      "Type compatibility is based on shape (the members a value has), not on the declared type name",
+      "A value with extra properties is assignable to a type that needs fewer properties",
+      "Exception: object literals assigned directly get excess property checks, which catch typos",
+      "Classes are compared structurally too, except that private and protected members make them behave nominally",
+      "To get nominal-like types (for example UserId vs OrderId, both strings) use branded types"
+    ],
+    "code": "interface Point { x: number; y: number }\nconst p3 = { x: 1, y: 2, z: 3 };\nconst p: Point = p3;             // OK: extra property via variable\n// const q: Point = { x: 1, y: 2, z: 3 }; // error: excess property check\n\ntype UserId = string & { readonly __brand: 'UserId' };\nconst toUserId = (s: string) => s as UserId;",
+    "tags": ["structural-typing", "type-compatibility", "branded-types"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/type-compatibility.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-generics-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What are generics, and how do you use constraints with them? Give a practical example.",
+    "keyPoints": [
+      "Generics are type parameters that let a function, type, class or component work with many types while keeping the relationship between inputs and outputs",
+      "Type arguments are usually inferred from the call arguments, so callers rarely write them",
+      "Constraints with extends limit what a type parameter can be, so you can safely use its members",
+      "keyof constraints give type-safe property access: K extends keyof T and the return type T[K]",
+      "Type parameters can have defaults; avoid generics that appear only once in a signature, because they add nothing over a plain type"
+    ],
+    "code": "function getProp<T, K extends keyof T>(obj: T, key: K): T[K] {\n  return obj[key];\n}\nconst user = { id: 1, name: 'A' };\nconst n = getProp(user, 'name'); // string\n// getProp(user, 'email');       // error\n\nfunction longest<T extends { length: number }>(a: T, b: T): T {\n  return a.length >= b.length ? a : b;\n}",
+    "tags": ["generics", "constraints", "keyof"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-narrowing-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What techniques does TypeScript offer for narrowing a union type? Explain discriminated unions and type predicates.",
+    "keyPoints": [
+      "Control-flow narrowing with typeof (primitives; remember typeof null is 'object'), instanceof, the in operator, equality and truthiness checks",
+      "Discriminated unions share a literal property (such as kind or status); switching on it narrows to the matching member",
+      "Exhaustiveness check: assign the value to never in the default branch, so adding a new member causes a compile error",
+      "User-defined type predicates (value is Foo) let a function act as a type guard, but the compiler trusts it, so a wrong implementation is unsafe",
+      "Assertion functions (asserts value is Foo) narrow after the call or throw; TypeScript 5.5 can also infer type predicates for simple functions like filter callbacks"
+    ],
+    "code": "type State =\n  | { status: 'loading' }\n  | { status: 'success'; data: string[] }\n  | { status: 'error'; error: Error };\n\nfunction render(s: State) {\n  switch (s.status) {\n    case 'loading': return 'Loading...';\n    case 'success': return s.data.join(', ');\n    case 'error': return s.error.message;\n    default: { const _never: never = s; return _never; }\n  }\n}\nconst isString = (x: unknown): x is string => typeof x === 'string';",
+    "tags": ["narrowing", "discriminated-unions", "type-guards", "type-predicates"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-utility-types-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "Which built-in utility types do you use most, and how? For example Partial, Pick, Omit, Record and ReturnType.",
+    "keyPoints": [
+      "Partial<T> makes all properties optional (patch/update payloads); Required<T> makes them all required; Readonly<T> marks them readonly at the type level only (no runtime freeze)",
+      "Pick<T, K> and Omit<T, K> derive a smaller type from an existing one, keeping a single source of truth",
+      "Record<K, V> describes an object with keys K and values V, such as a lookup map keyed by a union",
+      "ReturnType, Parameters and Awaited extract types from functions and promises, useful when a library does not export its types",
+      "Exclude, Extract and NonNullable work on unions",
+      "Gotcha: Omit does not check that the keys exist on T, so a typo silently omits nothing"
+    ],
+    "code": "interface User { id: string; name: string; email: string; role: Role }\ntype Role = 'admin' | 'member';\n\ntype UserPreview = Pick<User, 'id' | 'name'>;\ntype UpdateUser = Partial<Omit<User, 'id'>>;\nconst labels: Record<Role, string> = { admin: 'Admin', member: 'Member' };\n\nasync function fetchUser() { return { id: '1', name: 'A' }; }\ntype Fetched = Awaited<ReturnType<typeof fetchUser>>;",
+    "tags": ["utility-types", "partial", "pick", "omit", "record"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/utility-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-satisfies-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "What does the satisfies operator do, and how is it different from a type annotation or `as`?",
+    "keyPoints": [
+      "satisfies (TypeScript 4.9) checks that an expression is compatible with a type without changing the expression's inferred type",
+      "A type annotation (const x: T = ...) widens the variable to T, so you lose specific literal types and known keys",
+      "as is a type assertion: it tells the compiler to trust you and can hide real errors",
+      "satisfies still runs excess property checks, so typos in config objects are caught",
+      "Common pattern: as const satisfies T for config objects, route maps and theme tokens to get both validation and precise literal types"
+    ],
+    "code": "type Color = string | [number, number, number];\nconst palette = {\n  red: [255, 0, 0],\n  green: '#00ff00',\n} satisfies Record<string, Color>;\n\npalette.green.toUpperCase(); // OK: still known to be a string\npalette.red[0];              // OK: still known to be a tuple",
+    "tags": ["satisfies", "type-inference", "type-assertions"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-react-typing-01",
+    "topic": "typescript",
+    "level": "mid",
+    "question": "How do you type React component props, events and hooks with TypeScript?",
+    "keyPoints": [
+      "Type props with an interface or type on the function parameter; use React.ReactNode for children",
+      "Reuse native element props with React.ComponentProps<'button'> (or ComponentPropsWithoutRef) and extend or Omit from them",
+      "useState infers from the initial value; pass a type argument when it starts empty, such as useState<User | null>(null)",
+      "For DOM refs use useRef<HTMLInputElement>(null) and check ref.current before use",
+      "Event handlers use React's event types such as React.ChangeEvent<HTMLInputElement> and React.FormEvent<HTMLFormElement>",
+      "Use discriminated unions for variant props and useReducer actions; in React 19, ref can be passed as a regular prop to function components, so forwardRef is less needed"
+    ],
+    "code": "type ButtonProps = React.ComponentProps<'button'> & {\n  variant?: 'primary' | 'ghost';\n};\nfunction Button({ variant = 'primary', ...rest }: ButtonProps) {\n  return <button data-variant={variant} {...rest} />;\n}\n\nconst [user, setUser] = useState<User | null>(null);\nconst inputRef = useRef<HTMLInputElement>(null);\nconst onChange = (e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value);",
+    "tags": ["react", "props", "hooks", "events"],
+    "sources": [
+      "https://react.dev/learn/typescript"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-mapped-conditional-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "Explain mapped types and conditional types, including infer and distribution over unions.",
+    "keyPoints": [
+      "Mapped types iterate over keys: { [K in keyof T]: ... }; modifiers readonly and ? can be added or removed with + and -",
+      "Key remapping with as (TypeScript 4.1) renames or filters keys, often combined with template literal types",
+      "Conditional types have the form T extends U ? X : Y and pick a type based on assignability",
+      "When the checked type is a bare type parameter, conditional types distribute over each member of a union; wrap it in a tuple ([T] extends [U]) to prevent that",
+      "infer declares a type variable inside the extends clause to extract parts, such as an array element or a promise result",
+      "Built-in utilities like Partial, Exclude and ReturnType are implemented with these features"
+    ],
+    "code": "type Mutable<T> = { -readonly [K in keyof T]: T[K] };\n\ntype Getters<T> = {\n  [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K];\n};\n// Getters<{ name: string }> -> { getName: () => string }\n\ntype ElementOf<T> = T extends readonly (infer U)[] ? U : never;\ntype NonNull<T> = T extends null | undefined ? never : T; // distributive",
+    "tags": ["mapped-types", "conditional-types", "infer", "template-literal-types"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html",
+      "https://www.typescriptlang.org/docs/handbook/2/conditional-types.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-strict-mode-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "What does strict mode enable in tsconfig, and which extra compiler options would you turn on for a production codebase? How would you migrate a loose project?",
+    "keyPoints": [
+      "strict is a family flag that enables options such as noImplicitAny, strictNullChecks, strictFunctionTypes, strictBindCallApply, strictPropertyInitialization, noImplicitThis, useUnknownInCatchVariables and alwaysStrict",
+      "strictNullChecks has the biggest impact: null and undefined must be handled explicitly",
+      "Useful options not included in strict: noUncheckedIndexedAccess (index access may be undefined), exactOptionalPropertyTypes, noImplicitOverride, noFallthroughCasesInSwitch",
+      "Migrate incrementally: enable one flag at a time, fix errors per folder, and keep CI type checks green",
+      "Prefer // @ts-expect-error with a comment over // @ts-ignore, because it fails when the error is gone"
+    ],
+    "tags": ["tsconfig", "strict-mode", "compiler-options", "migration"],
+    "sources": [
+      "https://www.typescriptlang.org/tsconfig/#strict",
+      "https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "ts-enums-declaration-merging-01",
+    "topic": "typescript",
+    "level": "senior",
+    "question": "What are the trade-offs of using enums in TypeScript, and what is declaration merging used for?",
+    "keyPoints": [
+      "Enums are not type-only: they emit a runtime object, and numeric enums also get a reverse mapping",
+      "const enums are inlined, but they cause problems with isolatedModules and single-file transpilers such as Babel and esbuild",
+      "Code that is only type-stripped (checked with the erasableSyntaxOnly option added in TypeScript 5.8) cannot use enums, namespaces containing runtime code, or parameter properties",
+      "A common alternative is a union of string literals, or an as const object plus a derived type",
+      "Declaration merging combines declarations with the same name, mainly interfaces, and namespaces with functions, classes or enums",
+      "Practical use: module augmentation and global augmentation (declare module / declare global) to extend library types or Window"
+    ],
+    "code": "const Status = { Idle: 'idle', Loading: 'loading' } as const;\ntype Status = (typeof Status)[keyof typeof Status]; // 'idle' | 'loading'\n\ndeclare global {\n  interface Window { analytics?: { track(event: string): void } }\n}\nexport {};",
+    "tags": ["enums", "declaration-merging", "module-augmentation", "as-const"],
+    "sources": [
+      "https://www.typescriptlang.org/docs/handbook/enums.html",
+      "https://www.typescriptlang.org/docs/handbook/declaration-merging.html"
+    ],
+    "needsReview": false
+  }
+]

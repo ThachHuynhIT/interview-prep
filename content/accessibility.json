@@ -1,0 +1,204 @@
+[
+  {
+    "id": "a11y-semantic-html-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "Why is semantic HTML important for accessibility? What is the first rule of ARIA?",
+    "keyPoints": [
+      "Native elements carry a role, accessible name, state and built-in keyboard behavior that assistive technologies understand",
+      "A <button> is focusable and fires on Enter and Space for free; a <div onClick> needs role, tabindex and key handlers to come close",
+      "Landmarks (header, nav, main, footer) and a logical heading hierarchy let screen reader users navigate and skim the page",
+      "First rule of ARIA: if a native HTML element or attribute gives you the semantics and behavior you need, use it instead of adding ARIA",
+      "ARIA only changes what is announced; it adds no behavior, and wrong ARIA can make things worse than none",
+      "Other rules: do not override native semantics unnecessarily, every interactive ARIA control must work with the keyboard, never put aria-hidden=\"true\" on a focusable element, and interactive elements need an accessible name"
+    ],
+    "code": "<!-- Avoid -->\n<div class=\"btn\" onclick=\"save()\">Save</div>\n\n<!-- Prefer -->\n<button type=\"button\" onclick=\"save()\">Save</button>",
+    "tags": ["semantic-html", "aria", "landmarks"],
+    "sources": [
+      "https://www.w3.org/TR/using-aria/",
+      "https://developer.mozilla.org/en-US/docs/Glossary/Semantics"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-accessible-name-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "What is an element's accessible name, and how does the browser compute it? How would you label an icon-only button?",
+    "keyPoints": [
+      "The accessible name is what assistive technology announces for an element, e.g. \"Close, button\"",
+      "Rough priority: aria-labelledby, then aria-label, then native sources (<label>, alt, the element's text content for buttons and links, <legend>, <caption>), then title or placeholder as a weak fallback",
+      "aria-labelledby can reference visible text by id, keeping the visual label and the spoken name in sync",
+      "For an icon-only button use aria-label or visually hidden text, and hide the decorative SVG with aria-hidden=\"true\"",
+      "Keep the visible label text inside the accessible name so voice-control users can say what they see",
+      "Check the computed name in the browser DevTools Accessibility pane"
+    ],
+    "code": "<button type=\"button\" aria-label=\"Close dialog\">\n  <svg aria-hidden=\"true\" focusable=\"false\">...</svg>\n</button>",
+    "tags": ["accessible-name", "aria-label", "icon-button"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Accessible_name",
+      "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-keyboard-focus-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "How do you make a web app fully usable with the keyboard? How do you manage focus in a single-page app?",
+    "keyPoints": [
+      "Every interactive element must be reachable with Tab and operable with Enter / Space (and arrow keys for composite widgets), in an order that follows the DOM and visual order",
+      "tabindex=\"0\" adds a custom element to the tab order, tabindex=\"-1\" makes it focusable only from script; avoid positive tabindex values",
+      "Never remove the focus outline without a replacement; :focus-visible shows a ring for keyboard users without showing it on mouse clicks",
+      "Composite widgets such as tabs, menus and toolbars use a roving tabindex or aria-activedescendant so Tab enters the widget once and arrows move inside it",
+      "In an SPA, move focus on route change (e.g. to the new page's h1 or main) and announce the new page, since there is no full page load",
+      "Provide a skip link to the main content, and return focus to a sensible place after deleting items or closing overlays"
+    ],
+    "tags": ["keyboard", "focus-management", "spa"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/tabindex"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-modal-focus-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "How would you build an accessible modal dialog? Walk through the focus behavior.",
+    "keyPoints": [
+      "Prefer the native <dialog> element opened with showModal(): it renders in the top layer, makes the rest of the page inert, and closes on Escape",
+      "For a custom dialog use role=\"dialog\" with aria-modal=\"true\", and give it an accessible name with aria-labelledby pointing to its heading",
+      "On open, move focus into the dialog (the first focusable element, or the heading/container for long content)",
+      "Keep Tab and Shift+Tab inside the dialog: a focus trap, or the inert attribute on the background content",
+      "On close, return focus to the element that opened the dialog so keyboard and screen reader users keep their place",
+      "Also support Escape to close, prevent background scrolling, and test with a real screen reader"
+    ],
+    "code": "const dialog = document.querySelector('dialog');\nopenBtn.addEventListener('click', () => dialog.showModal());\ncloseBtn.addEventListener('click', () => dialog.close());",
+    "tags": ["modal", "focus-trap", "dialog"],
+    "sources": [
+      "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-contrast-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "What are the WCAG AA color contrast requirements, and how do you check them?",
+    "keyPoints": [
+      "Normal text needs a contrast ratio of at least 4.5:1 against its background (WCAG 1.4.3)",
+      "Large text, roughly 18pt regular or 14pt bold, needs at least 3:1",
+      "Non-text UI such as input borders, icons and focus indicators needs at least 3:1 against adjacent colors (WCAG 1.4.11)",
+      "Do not use color alone to convey meaning; add text, icons or patterns for errors, status and links",
+      "Check with the DevTools color picker contrast info, axe or Lighthouse, and check every state: hover, focus, disabled, dark mode"
+    ],
+    "tags": ["color-contrast", "wcag", "visual-design"],
+    "sources": [
+      "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+      "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-alt-text-01",
+    "topic": "accessibility",
+    "level": "junior",
+    "question": "How do you write good alt text? When should alt be empty?",
+    "keyPoints": [
+      "Alt text should convey the purpose or information of the image in context, not describe every visual detail",
+      "Decorative images get alt=\"\" so screen readers skip them; leaving alt out entirely may cause the file name to be read",
+      "For an image inside a link or button, the alt describes the action or destination, e.g. \"Search\", not \"magnifying glass\"",
+      "Do not start with \"image of\"; screen readers already announce it as an image",
+      "Complex images such as charts need a short alt plus a longer text alternative nearby (caption, data table, or a description linked with aria-describedby)",
+      "Inline SVG needs role=\"img\" plus a <title> or aria-label if meaningful, or aria-hidden=\"true\" if decorative"
+    ],
+    "code": "<img src=\"chart.png\" alt=\"Sales grew 20% from Q1 to Q2\" />\n<img src=\"divider.svg\" alt=\"\" />\n<a href=\"/\"><img src=\"logo.svg\" alt=\"Home\" /></a>",
+    "tags": ["alt-text", "images", "wcag"],
+    "sources": [
+      "https://www.w3.org/WAI/tutorials/images/decision-tree/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-forms-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "How do you make a form accessible, including validation errors?",
+    "keyPoints": [
+      "Every input needs a programmatic label: <label for> with a matching id, or wrap the input in the label; placeholder is not a label",
+      "Group related controls such as radio buttons with <fieldset> and <legend>",
+      "Link hints and error messages with aria-describedby, and mark invalid fields with aria-invalid=\"true\"",
+      "Error text must say what is wrong and how to fix it, and not rely on red color alone",
+      "On submit, move focus to the first invalid field or an error summary, or announce errors through a live region",
+      "Use the right input type and autocomplete attributes (e.g. autocomplete=\"email\") to help autofill and users with motor or cognitive disabilities"
+    ],
+    "code": "<label for=\"email\">Email</label>\n<input id=\"email\" type=\"email\" autocomplete=\"email\"\n  aria-invalid=\"true\" aria-describedby=\"email-error\" />\n<p id=\"email-error\">Enter an email like name@example.com</p>",
+    "tags": ["forms", "labels", "validation"],
+    "sources": [
+      "https://www.w3.org/WAI/tutorials/forms/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-live-regions-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "What are ARIA live regions, and when would you use them in a React app?",
+    "keyPoints": [
+      "Live regions make screen readers announce content changes that happen without a focus change, such as toasts, \"saved\" messages, or a search result count",
+      "aria-live=\"polite\" is announced at the next graceful opportunity without interrupting current speech; aria-live=\"assertive\" interrupts and should be reserved for urgent messages",
+      "role=\"status\" is an implicit polite live region and role=\"alert\" is an implicit assertive one",
+      "The region must already be in the DOM before its content changes; mounting a new element with text often is not announced",
+      "In React, render an empty, persistent region (often visually hidden) and update its text, rather than conditionally mounting it",
+      "Do not overuse them; frequent announcements are noisy and interrupt the user"
+    ],
+    "code": "<div role=\"status\" aria-live=\"polite\" className=\"sr-only\">\n  {message}\n</div>",
+    "tags": ["live-regions", "aria-live", "screen-readers"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-testing-01",
+    "topic": "accessibility",
+    "level": "senior",
+    "question": "How do you test accessibility on a frontend team? What can automated tools catch and what can they not?",
+    "keyPoints": [
+      "Automated checkers such as axe-core (in DevTools extensions, jest-axe, or @axe-core/playwright) catch issues like missing labels, low contrast, invalid ARIA and missing alt",
+      "They cannot judge whether alt text is meaningful, focus order makes sense, or a custom widget is actually usable, so automated passing does not mean accessible",
+      "Use Testing Library queries like getByRole and getByLabelText; if a test cannot find an element by role and name, assistive technology likely cannot either",
+      "Manual checks: keyboard-only walkthrough, 200% zoom and reflow, and screen reader testing with NVDA or JAWS on Windows, VoiceOver on macOS/iOS, TalkBack on Android",
+      "Bake it into the process: lint rules (eslint-plugin-jsx-a11y), axe in CI, accessible components in the design system, and include people with disabilities in user testing where possible"
+    ],
+    "tags": ["a11y-testing", "axe", "screen-readers", "testing-library"],
+    "sources": [
+      "https://playwright.dev/docs/accessibility-testing",
+      "https://testing-library.com/docs/queries/about/"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "a11y-reduced-motion-01",
+    "topic": "accessibility",
+    "level": "mid",
+    "question": "What is prefers-reduced-motion, and how do you support it in CSS and in JavaScript?",
+    "keyPoints": [
+      "It is a media feature reflecting the OS setting to reduce motion; values are reduce and no-preference",
+      "Large motion such as parallax, zooming and sliding can trigger dizziness or nausea for people with vestibular disorders",
+      "In CSS, wrap or override animations in @media (prefers-reduced-motion: reduce), replacing movement with fades or no animation rather than breaking functionality",
+      "In JS, check window.matchMedia('(prefers-reduced-motion: reduce)') and listen for changes; animation libraries often expose a hook for it",
+      "Related: auto-playing or moving content that lasts more than 5 seconds needs a way to pause it (WCAG 2.2.2)"
+    ],
+    "code": "/* CSS */\n@media (prefers-reduced-motion: reduce) {\n  .hero { animation: none; }\n}\n\n// JavaScript\nconst mq = window.matchMedia('(prefers-reduced-motion: reduce)');\nlet reduce = mq.matches;\nmq.addEventListener('change', (e) => { reduce = e.matches; });",
+    "tags": ["reduced-motion", "media-queries", "animation"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion",
+      "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html"
+    ],
+    "needsReview": false
+  }
+]

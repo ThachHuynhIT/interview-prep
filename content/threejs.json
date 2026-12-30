@@ -1,0 +1,189 @@
+[
+  {
+    "id": "three-basics-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "What are the minimum pieces you need to render something with Three.js, and how do geometry, material and mesh relate?",
+    "keyPoints": [
+      "A Scene (the scene graph container), a Camera (usually PerspectiveCamera with fov, aspect, near, far) and a Renderer (WebGLRenderer) that draws to a canvas",
+      "A Mesh combines a Geometry (vertex data such as positions, normals, UVs) with a Material (how the surface is shaded)",
+      "Geometries and materials can be shared by many meshes, which saves memory",
+      "On resize, update camera.aspect, call camera.updateProjectionMatrix() and renderer.setSize()",
+      "Lit materials such as MeshStandardMaterial need lights; MeshBasicMaterial ignores lighting"
+    ],
+    "code": "const scene = new THREE.Scene();\nconst camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 100);\ncamera.position.z = 3;\nconst renderer = new THREE.WebGLRenderer({ antialias: true });\nrenderer.setSize(innerWidth, innerHeight);\ndocument.body.appendChild(renderer.domElement);\n\nconst mesh = new THREE.Mesh(\n  new THREE.BoxGeometry(1, 1, 1),\n  new THREE.MeshBasicMaterial({ color: 0x44aa88 })\n);\nscene.add(mesh);\nrenderer.render(scene, camera);",
+    "tags": ["scene", "camera", "renderer", "mesh", "geometry", "material"],
+    "sources": [
+      "https://threejs.org/manual/#en/fundamentals"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-render-loop-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "How does the render loop work in Three.js, and why use requestAnimationFrame instead of setInterval?",
+    "keyPoints": [
+      "requestAnimationFrame schedules a callback before the next repaint, matched to the display refresh rate and paused or throttled in background tabs",
+      "renderer.setAnimationLoop(callback) wraps this and is required for WebXR sessions",
+      "Use the elapsed time (delta) to animate so motion is frame-rate independent on 60 Hz and 120 Hz screens",
+      "For mostly static scenes, render on demand (on input or change) instead of every frame to save battery and GPU",
+      "Keep per-frame work small: no object allocation or heavy computation inside the loop"
+    ],
+    "code": "let last = performance.now();\nrenderer.setAnimationLoop((time) => {\n  const dt = (time - last) / 1000; // seconds since last frame\n  last = time;\n  mesh.rotation.y += dt * 0.5;\n  renderer.render(scene, camera);\n});",
+    "tags": ["render-loop", "request-animation-frame", "animation"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+      "https://threejs.org/manual/#en/rendering-on-demand"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-lights-shadows-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "What are the performance costs of lights and shadows in Three.js, and how do you keep them under control?",
+    "keyPoints": [
+      "Every dynamic light adds shading work for lit materials; physically based materials (MeshStandardMaterial) cost more than simpler ones (Lambert / Phong / Basic)",
+      "Shadows require renderer.shadowMap.enabled plus castShadow / receiveShadow; each shadow-casting light renders the scene again into a shadow map, and a PointLight shadow renders six directions",
+      "Tune shadow.mapSize and fit the shadow camera frustum tightly to the area that needs shadows; adjust bias / normalBias to fix shadow acne",
+      "For static scenes, bake lighting and shadows into textures (lightmaps / AO maps) or disable shadowMap.autoUpdate and update only when something moves",
+      "Ambient, hemisphere lights and environment maps are cheap ways to get fill lighting"
+    ],
+    "tags": ["lights", "shadows", "performance", "materials"],
+    "sources": [
+      "https://threejs.org/manual/#en/shadows",
+      "https://threejs.org/manual/#en/lights"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-draw-calls-instancing-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "A scene with thousands of objects runs slowly. How do draw calls affect performance and how would you reduce them?",
+    "keyPoints": [
+      "Each visible mesh / material combination is usually one draw call, and the CPU-side overhead of many draw calls often becomes the bottleneck before the GPU does",
+      "Measure first with renderer.info.render.calls and a profiler",
+      "InstancedMesh draws many copies of the same geometry and material in one call, with per-instance matrices (setMatrixAt) and optional colors",
+      "Other options: merge static geometries (BufferGeometryUtils.mergeGeometries), texture atlases to share materials, BatchedMesh for different geometries sharing one material, level of detail",
+      "Trade-offs: an InstancedMesh is frustum-culled as a single object, and after updates you must set instanceMatrix.needsUpdate = true"
+    ],
+    "code": "const mesh = new THREE.InstancedMesh(geometry, material, count);\nconst m = new THREE.Matrix4();\nfor (let i = 0; i < count; i++) {\n  m.setPosition(Math.random() * 50, 0, Math.random() * 50);\n  mesh.setMatrixAt(i, m);\n}\nmesh.instanceMatrix.needsUpdate = true;\nscene.add(mesh);",
+    "tags": ["draw-calls", "instanced-mesh", "performance", "batching"],
+    "sources": [
+      "https://threejs.org/manual/#en/optimize-lots-of-objects"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-dispose-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "Why does memory keep growing when you remove objects from a Three.js scene, and how do you clean up properly?",
+    "keyPoints": [
+      "scene.remove() only detaches the object from the graph; GPU buffers, textures and compiled programs stay allocated",
+      "Call dispose() on geometries, materials and textures you no longer use (and render targets); renderer.dispose() when tearing down the whole renderer",
+      "Shared resources must only be disposed when no other mesh uses them",
+      "Check renderer.info.memory (geometries, textures) to confirm counts go down",
+      "In SPAs, dispose in the component unmount / cleanup and also remove event listeners and stop the animation loop"
+    ],
+    "code": "function disposeObject(root) {\n  root.traverse((obj) => {\n    if (!obj.isMesh) return;\n    obj.geometry.dispose();\n    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];\n    for (const mat of mats) {\n      for (const v of Object.values(mat)) if (v?.isTexture) v.dispose();\n      mat.dispose();\n    }\n  });\n  root.removeFromParent();\n}",
+    "tags": ["memory", "dispose", "gpu-resources", "cleanup"],
+    "sources": [
+      "https://threejs.org/manual/#en/how-to-dispose-of-objects"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-raycasting-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "How do you detect which 3D object the user clicked or hovered in Three.js?",
+    "keyPoints": [
+      "Convert the pointer position to normalized device coordinates (-1 to 1, with y inverted) relative to the canvas rectangle",
+      "raycaster.setFromCamera(pointer, camera) then intersectObjects(list) returns hits sorted by distance, with point, face and object (and instanceId for InstancedMesh)",
+      "Raycast only against a list of pickable objects, or use layers, instead of the whole scene",
+      "For heavy meshes, raycast against simplified proxy geometry or use a spatial index (BVH) to avoid testing every triangle",
+      "Throttle hover raycasts (for example once per frame) rather than on every pointermove event"
+    ],
+    "code": "const raycaster = new THREE.Raycaster();\nconst pointer = new THREE.Vector2();\ncanvas.addEventListener('pointerdown', (e) => {\n  const r = canvas.getBoundingClientRect();\n  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;\n  pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;\n  raycaster.setFromCamera(pointer, camera);\n  const [hit] = raycaster.intersectObjects(pickables, false);\n  if (hit) select(hit.object);\n});",
+    "tags": ["raycasting", "picking", "interaction"],
+    "sources": [
+      "https://threejs.org/manual/#en/picking"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-transforms-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "Explain local versus world coordinates in Three.js. How do you get an object's world position?",
+    "keyPoints": [
+      "Three.js uses a right-handed coordinate system with +Y up; a default camera looks down -Z",
+      "position, rotation and scale are local, relative to the parent; children inherit parent transforms through the scene graph",
+      "object.matrix is the local transform and matrixWorld is parent.matrixWorld multiplied by matrix",
+      "getWorldPosition / getWorldQuaternion update the world matrix themselves; localToWorld, worldToLocal and reading matrixWorld directly use the stored value, so call updateMatrixWorld() first if transforms changed since the last render",
+      "parent.attach(child) keeps the child's world transform when re-parenting, while add() keeps its local values; use quaternions to avoid gimbal lock with Euler angles"
+    ],
+    "tags": ["transforms", "scene-graph", "coordinates", "matrices"],
+    "sources": [
+      "https://threejs.org/manual/#en/scenegraph"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-gltf-01",
+    "topic": "threejs",
+    "level": "junior",
+    "question": "How do you load a 3D model in Three.js, and why is glTF the recommended format?",
+    "keyPoints": [
+      "glTF 2.0 is an open, runtime-oriented format (.gltf JSON or binary .glb) that stores meshes, PBR materials, textures, scene hierarchy and animations",
+      "Use GLTFLoader from three/addons (load or loadAsync), then add gltf.scene to your scene",
+      "Compressed geometry (Draco, meshopt) and KTX2 textures need their decoders configured on the loader, and greatly reduce download size",
+      "Play gltf.animations with an AnimationMixer updated each frame",
+      "Show progress with a LoadingManager, handle load errors, and dispose of the model when removing it"
+    ],
+    "code": "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';\n\nconst loader = new GLTFLoader();\nconst gltf = await loader.loadAsync('/models/robot.glb');\nscene.add(gltf.scene);",
+    "tags": ["gltf", "loaders", "assets", "animation"],
+    "sources": [
+      "https://threejs.org/manual/#en/load-gltf"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-webgl-webgpu-01",
+    "topic": "threejs",
+    "level": "senior",
+    "question": "At a high level, how does WebGPU differ from WebGL, and what does it mean for a Three.js project?",
+    "keyPoints": [
+      "WebGL is based on OpenGL ES (WebGL 2 on ES 3.0) with a global state machine model; WebGPU is a newer API modeled on modern native APIs (Vulkan, Metal, Direct3D 12)",
+      "WebGPU uses explicit pipelines and bind groups, which lowers CPU overhead per draw, and adds general-purpose compute shaders; shaders are written in WGSL instead of GLSL",
+      "Three.js offers WebGPURenderer, which can fall back to a WebGL 2 backend; materials written with TSL (Three Shading Language) / node materials work on both",
+      "Existing custom GLSL ShaderMaterial code does not run unchanged on WebGPURenderer, so migration cost depends on how much custom shader code you have",
+      "Check browser support for your audience and keep a WebGL path; switch for concrete gains such as compute or draw-call-heavy scenes"
+    ],
+    "tags": ["webgpu", "webgl", "rendering", "shaders"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "three-react-three-fiber-01",
+    "topic": "threejs",
+    "level": "mid",
+    "question": "What are the trade-offs of using react-three-fiber instead of plain Three.js in a React app?",
+    "keyPoints": [
+      "Pros: declarative JSX scene graph, reusable components, React lifecycle handles mounting and unmounting, and objects it creates are disposed on unmount by default",
+      "Ecosystem helpers (e.g. drei for controls, loaders, environment) speed up common tasks",
+      "Per-frame updates belong in useFrame mutating refs directly; calling setState every frame triggers React re-renders and hurts performance",
+      "Use frameloop=\"demand\" with invalidate() for mostly static scenes to render only when something changes",
+      "Cons: an extra abstraction and reconciliation cost for very large dynamic scenes, and you still need solid Three.js knowledge to debug and optimize"
+    ],
+    "tags": ["react-three-fiber", "react", "trade-offs", "performance"],
+    "sources": [],
+    "needsReview": false
+  }
+]

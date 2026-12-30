@@ -1,0 +1,194 @@
+[
+  {
+    "id": "testing-pyramid-trophy-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "Compare the test pyramid and the testing trophy. How do you decide how to split testing effort on a frontend project?",
+    "keyPoints": [
+      "Pyramid: many fast, cheap unit tests, fewer integration tests and a small number of slow end-to-end tests",
+      "Trophy: static analysis at the base (TypeScript, ESLint), then unit tests, then the largest layer of integration tests, with a few e2e tests on top",
+      "The trophy's argument for UI code is that integration tests give the most confidence for their cost, because the more tests resemble how the software is used, the more confidence they give",
+      "Split by risk: e2e for critical user journeys (login, checkout), unit tests for complex pure logic, and integration tests for most components and features",
+      "Do not chase a coverage percentage. Weigh confidence against speed and maintenance cost"
+    ],
+    "tags": ["test-strategy", "test-pyramid", "testing-trophy"],
+    "sources": [
+      "https://testing-library.com/docs/guiding-principles"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-levels-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "What is the difference between unit, integration and end-to-end tests? Give an example of each for a login form.",
+    "keyPoints": [
+      "Unit: tests one function or component in isolation, with its dependencies mocked. Fast, and a failure points to the exact spot. Example: an email validation function",
+      "Integration: tests several units working together, such as a component tree with state, routing and mocked network calls. Example: render the login form, type the credentials, submit, and check that the success message or error appears",
+      "End-to-end: tests the running app in a real browser (for example with Playwright), against a real or stubbed backend. Example: a user logs in and lands on the dashboard",
+      "Moving up the levels gives more realism and confidence, but tests get slower, more costly to maintain, and more likely to be flaky"
+    ],
+    "tags": ["unit-tests", "integration-tests", "e2e"],
+    "sources": [
+      "https://vitest.dev/guide/",
+      "https://playwright.dev/docs/intro"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-rtl-queries-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "What is the philosophy behind React Testing Library, and which queries should you prefer?",
+    "keyPoints": [
+      "Test behaviour the way a user experiences it, not implementation details such as internal state, component methods or CSS class names. Then refactoring does not break tests",
+      "Query priority: getByRole (with a name) first, then getByLabelText, getByPlaceholderText, getByText and getByDisplayValue, then getByAltText and getByTitle, and getByTestId only as a last resort",
+      "getBy throws when nothing matches, queryBy returns null (use it to assert something is absent), and findBy returns a promise that waits for the element",
+      "Use screen for queries and user-event for realistic interactions instead of fireEvent",
+      "Role-based queries also check accessibility: if you cannot find a button by its role and name, assistive technology users probably cannot either"
+    ],
+    "code": "test('submits the form', async () => {\n  const user = userEvent.setup();\n  render(<LoginForm onSubmit={onSubmit} />);\n  await user.type(screen.getByLabelText(/email/i), 'a@example.com');\n  await user.click(screen.getByRole('button', { name: /sign in/i }));\n  expect(onSubmit).toHaveBeenCalled();\n});",
+    "tags": ["react-testing-library", "queries", "accessibility"],
+    "sources": [
+      "https://testing-library.com/docs/queries/about/#priority",
+      "https://testing-library.com/docs/guiding-principles"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-mocking-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "How do you use vi.fn, vi.spyOn and vi.mock in Vitest, and what are the trade-offs of mocking?",
+    "keyPoints": [
+      "vi.fn() creates a mock function that records its calls. Assert with toHaveBeenCalledWith and control results with mockReturnValue or mockResolvedValue",
+      "vi.spyOn(obj, 'method') wraps an existing method. Restore it with mockRestore or vi.restoreAllMocks so it does not leak into other tests",
+      "vi.mock('module') replaces a module for the whole test file and is hoisted above the imports. Use vi.hoisted for variables the factory needs, and vi.importActual for partial mocks",
+      "Mocks make tests fast and isolated, but they tie tests to implementation details and can drift from real behaviour, which gives false confidence",
+      "Mock at the boundaries (network, time, randomness, browser APIs) rather than your own modules, and reset mocks between tests"
+    ],
+    "code": "import { fetchUser } from './api';\nvi.mock('./api', () => ({ fetchUser: vi.fn() }));\n\ntest('shows the user name', async () => {\n  vi.mocked(fetchUser).mockResolvedValue({ name: 'Ada' });\n  render(<UserCard id=\"1\" />);\n  expect(await screen.findByText('Ada')).toBeInTheDocument();\n});",
+    "tags": ["mocking", "vitest", "test-doubles"],
+    "sources": [
+      "https://vitest.dev/guide/mocking",
+      "https://vitest.dev/api/vi"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-async-ui-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "How do you test UI that updates asynchronously, for example after a data fetch, and how do you deal with act() warnings?",
+    "keyPoints": [
+      "Use findBy* queries for elements that appear after async work. They wait and retry until the element appears or a timeout passes (1000 ms by default)",
+      "Use waitFor for assertions that need retrying, and waitForElementToBeRemoved for loading spinners. Keep side effects out of the waitFor callback",
+      "Await user-event interactions, because the user-event v14 APIs return promises",
+      "Control the async source instead of sleeping: mock the network, or use fake timers for debounces and timeouts",
+      "An act() warning means a state update happened after the test stopped waiting, usually because something was not awaited. RTL already wraps render and its events in act"
+    ],
+    "code": "test('loads and shows todos', async () => {\n  render(<TodoList />);\n  expect(screen.getByText(/loading/i)).toBeInTheDocument();\n  expect(await screen.findByText(/buy milk/i)).toBeInTheDocument();\n  expect(screen.queryByText(/loading/i)).not.toBeInTheDocument();\n});",
+    "tags": ["async", "react-testing-library", "act"],
+    "sources": [
+      "https://testing-library.com/docs/dom-testing-library/api-async",
+      "https://testing-library.com/docs/user-event/intro"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-snapshots-01",
+    "topic": "testing",
+    "level": "junior",
+    "question": "What are snapshot tests, and what are their pros and cons?",
+    "keyPoints": [
+      "A snapshot test saves serialized output, either to a file (toMatchSnapshot) or inline in the test (toMatchInlineSnapshot), and fails when the output changes. You accept intended changes by updating the snapshots (vitest -u)",
+      "Pros: cheap to write, and good at catching unexpected changes in small, stable output such as error messages, serialized data or tiny components",
+      "Cons: large snapshots get approved without review, they do not say what the correct behaviour is, and they break on harmless markup changes",
+      "Keep snapshots small and focused (inline where possible), review snapshot diffs in code review, and use explicit assertions for behaviour",
+      "Visual regression testing is different: it compares screenshots, for example with Playwright's toHaveScreenshot"
+    ],
+    "tags": ["snapshot-testing", "vitest", "visual-regression"],
+    "sources": [
+      "https://vitest.dev/guide/snapshot",
+      "https://playwright.dev/docs/test-snapshots"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-playwright-e2e-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "How would you set up a reliable, maintainable end-to-end test suite with Playwright?",
+    "keyPoints": [
+      "Cover a small set of critical user journeys rather than every edge case. Leave those to lower-level tests",
+      "Use user-facing locators (getByRole, getByLabel, getByText, and getByTestId as a fallback). Playwright auto-waits for an element to be actionable before acting on it",
+      "Use web-first assertions such as await expect(locator).toBeVisible(), which retry until the timeout. Avoid fixed waits like page.waitForTimeout",
+      "Each test gets a fresh browser context for isolation. Reuse a logged-in session with storageState saved by a setup project, and seed test data through an API",
+      "In CI, run in parallel across browser projects, use page.route to mock unreliable third-party services, and record traces on the first retry (trace: 'on-first-retry') to debug in the Trace Viewer"
+    ],
+    "code": "test('user can add an item to the cart', async ({ page }) => {\n  await page.goto('/products/1');\n  await page.getByRole('button', { name: 'Add to cart' }).click();\n  await expect(page.getByRole('status')).toHaveText('1 item in cart');\n});",
+    "tags": ["playwright", "e2e", "test-strategy"],
+    "sources": [
+      "https://playwright.dev/docs/best-practices",
+      "https://playwright.dev/docs/locators"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-flaky-tests-01",
+    "topic": "testing",
+    "level": "senior",
+    "question": "What usually causes flaky tests, and how do you find and fix them as a team?",
+    "keyPoints": [
+      "A flaky test passes and fails without any code change. It erodes trust in the suite, so people start ignoring real failures",
+      "Common causes: timing and race conditions (fixed sleeps, missing awaits), state shared between tests (test order, leaked mocks, global stores, shared database rows), real network or third-party calls, dates, time zones and randomness, animations, and slower CI machines",
+      "Fixes: wait for conditions instead of fixed times, give each test its own data, mock time and the network, reset mocks and stores after each test, and use fixed seeds",
+      "Process: spot flaky tests from retry reports, reproduce them by repeating the test (Playwright's --repeat-each) and collecting traces, and quarantine them with an owner and a ticket",
+      "Retries help you detect flakiness but do not fix it. Do not just raise the retry count and move on"
+    ],
+    "tags": ["flaky-tests", "ci", "reliability"],
+    "sources": [
+      "https://playwright.dev/docs/test-retries",
+      "https://playwright.dev/docs/trace-viewer"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-network-mocking-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "Why might you mock the network layer (MSW-style request interception) instead of mocking fetch or your API module directly?",
+    "keyPoints": [
+      "Requests are intercepted at the network level (a Service Worker in the browser, request interception in Node), so components run their real data-fetching code: headers, parsing and error handling all get exercised",
+      "Handlers are defined per endpoint and can be reused across unit and integration tests, Storybook and local development",
+      "Override handlers in a single test to cover errors, empty responses and slow responses, and reset them after each test",
+      "Make unhandled requests fail the test (for example onUnhandledRequest: 'error') so a missing mock is caught",
+      "Trade-off: the mocks can drift from the real API, so keep them in line with the API schema or contract tests and keep a few e2e tests against the real backend. In Playwright, page.route gives similar interception in the browser"
+    ],
+    "tags": ["network-mocking", "msw", "integration-tests"],
+    "sources": [
+      "https://vitest.dev/guide/mocking",
+      "https://playwright.dev/docs/mock"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "testing-custom-hooks-01",
+    "topic": "testing",
+    "level": "mid",
+    "question": "How do you test a custom React hook, and what exactly should you test?",
+    "keyPoints": [
+      "Test the hook's public contract: what it returns, and how that changes when its inputs change (rerender with new props) and when its returned functions are called",
+      "Use renderHook from @testing-library/react, read result.current, and wrap state-changing calls in act. Use the wrapper option to supply providers",
+      "Cover the initial state, state changes, edge and error cases, reactions to dependency changes, and cleanup on unmount (subscriptions removed, timers cleared)",
+      "Use fake timers for debounce or interval hooks, and mock the network for data hooks",
+      "If a hook is simple and used by only one component, test it through that component instead, and never assert on React internals"
+    ],
+    "code": "test('useCounter increments', () => {\n  const { result } = renderHook(() => useCounter(0));\n  act(() => result.current.increment());\n  expect(result.current.count).toBe(1);\n});",
+    "tags": ["custom-hooks", "render-hook", "react-testing-library"],
+    "sources": [
+      "https://testing-library.com/docs/react-testing-library/api/#renderhook"
+    ],
+    "needsReview": false
+  }
+]

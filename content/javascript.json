@@ -1,0 +1,289 @@
+[
+  {
+    "id": "js-closure-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "What is a closure in JavaScript, and where have you used one in real code?",
+    "keyPoints": [
+      "A closure is a function bundled with references to the variables of the scope where it was defined, so it can still read and update them after the outer function has returned",
+      "Closures capture variables (live bindings), not snapshots of their values",
+      "Common uses: data privacy / encapsulation, function factories, memoization caches, partial application, event handlers and callbacks",
+      "Classic bug: var in a loop shares one binding, so every callback sees the final value; let creates a new binding per iteration",
+      "In React, stale closures happen when an effect or callback captures old state; fix with correct dependencies, a functional state updater, or a ref",
+      "A closure keeps captured objects reachable, so long-lived closures can hold memory longer than expected"
+    ],
+    "code": "for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3 3 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0 1 2\n\nfunction createCounter() {\n  let count = 0; // private, only reachable through the closure\n  return { inc: () => ++count, get: () => count };\n}",
+    "tags": ["closure", "scope", "react-hooks"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-scope-hoisting-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "Explain the differences between var, let and const, and what hoisting and the temporal dead zone (TDZ) are.",
+    "keyPoints": [
+      "var is function-scoped; let and const are block-scoped",
+      "Declarations are hoisted: var is initialized to undefined, so reading it before the declaration gives undefined",
+      "let, const and class are hoisted but not initialized; accessing them before the declaration throws a ReferenceError — that window is the temporal dead zone",
+      "Function declarations are hoisted with their body, so they can be called before they appear; function expressions and arrow functions assigned to variables cannot",
+      "const prevents reassignment of the binding, not mutation of the object it points to",
+      "Default to const, use let when reassignment is needed, avoid var in modern code"
+    ],
+    "code": "console.log(a); // undefined\nvar a = 1;\n\nconsole.log(b); // ReferenceError (TDZ)\nlet b = 2;\n\nconst user = { name: 'A' };\nuser.name = 'B'; // allowed: mutation, not reassignment",
+    "tags": ["scope", "hoisting", "tdz", "var-let-const"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Hoisting",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-event-loop-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "How does the event loop work? What is the difference between microtasks and macrotasks, and what does this code log?",
+    "keyPoints": [
+      "JavaScript runs on a single thread with one call stack; async work is queued and picked up by the event loop when the stack is empty",
+      "Tasks (macrotasks) include setTimeout/setInterval callbacks, I/O and UI events; the loop runs one task at a time",
+      "Microtasks include promise reactions (then/catch/finally, code after await), queueMicrotask and MutationObserver callbacks",
+      "After each task, the microtask queue is drained completely (including microtasks queued during draining) before the next task or rendering",
+      "So promise callbacks run before a setTimeout(fn, 0) queued earlier; an endless chain of microtasks can starve rendering",
+      "Output here: 1, 5, 3, 4, 2"
+    ],
+    "code": "console.log('1');\nsetTimeout(() => console.log('2'), 0);\nPromise.resolve().then(() => console.log('3'));\nqueueMicrotask(() => console.log('4'));\nconsole.log('5');\n// 1 5 3 4 2",
+    "tags": ["event-loop", "microtask", "macrotask", "async"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+      "https://html.spec.whatwg.org/multipage/webappapis.html#event-loops"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-this-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "How is the value of `this` determined in JavaScript? How do arrow functions change it?",
+    "keyPoints": [
+      "For regular functions, this depends on how the function is called, not where it is defined",
+      "Method call obj.fn() sets this to obj; a plain call fn() gives undefined in strict mode (globalThis in sloppy mode)",
+      "new sets this to the newly created instance; call, apply and bind set it explicitly (bind returns a new function with this fixed)",
+      "Arrow functions have no own this; they use this from the enclosing lexical scope, and call/apply/bind cannot change it",
+      "Common bug: passing a method as a callback (setTimeout(obj.fn)) loses this; fix with bind, an arrow wrapper, or an arrow class field",
+      "Class bodies run in strict mode, so a detached class method gets this === undefined"
+    ],
+    "code": "'use strict';\nconst obj = {\n  name: 'obj',\n  regular() { return this?.name; },\n  later() { setTimeout(() => console.log(this.name)); }, // arrow uses later()'s this\n};\nobj.regular();          // 'obj'\nconst fn = obj.regular;\nfn();                   // undefined (this is undefined)\nfn.call({ name: 'x' }); // 'x'\nobj.later();            // logs 'obj'",
+    "tags": ["this", "arrow-functions", "bind"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-prototypes-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "Explain prototypal inheritance and the prototype chain. How do ES classes relate to it?",
+    "keyPoints": [
+      "Every object has an internal [[Prototype]] link to another object or null",
+      "Property lookup checks the object itself, then walks up the prototype chain until it finds the property or reaches null",
+      "A constructor function's .prototype object becomes the [[Prototype]] of instances created with new; methods placed there are shared by all instances",
+      "Object.create(proto) and Object.getPrototypeOf / Object.setPrototypeOf work with the chain directly; Object.hasOwn checks own properties only",
+      "class syntax is built on prototypes, with extra rules: must be called with new, class bodies are strict, and methods are non-enumerable",
+      "Avoid modifying built-in prototypes such as Array.prototype"
+    ],
+    "code": "class Animal { speak() { return 'sound'; } }\nclass Dog extends Animal {}\nconst d = new Dog();\nObject.getPrototypeOf(d) === Dog.prototype;              // true\nObject.getPrototypeOf(Dog.prototype) === Animal.prototype; // true\nObject.hasOwn(d, 'speak'); // false, found via the chain",
+    "tags": ["prototypes", "inheritance", "classes"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-promises-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "What is a Promise? Explain its states and how promise chaining works.",
+    "keyPoints": [
+      "A Promise represents the eventual result of an async operation",
+      "States: pending, then settled as either fulfilled (with a value) or rejected (with a reason); it settles only once",
+      "then() always returns a new promise, so you can chain; returning a value passes it on, returning a promise waits for it",
+      "catch() handles rejections from anywhere earlier in the chain; finally() runs on both outcomes without changing the value",
+      "Promise callbacks run asynchronously as microtasks, even if the promise is already settled",
+      "Always handle rejections, otherwise you get unhandled rejection errors"
+    ],
+    "code": "fetch('/api/user')\n  .then((res) => res.json())\n  .then((user) => fetch(`/api/posts?u=${user.id}`))\n  .then((res) => res.json())\n  .catch((err) => console.error(err))\n  .finally(() => setLoading(false));",
+    "tags": ["promises", "async"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-promise-combinators-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "What is the difference between Promise.all, Promise.allSettled, Promise.race and Promise.any? When would you use each?",
+    "keyPoints": [
+      "Promise.all fulfills with an array of results in input order, and rejects as soon as any input rejects (fail fast)",
+      "Promise.allSettled waits for every input and returns objects with status 'fulfilled' plus value or 'rejected' plus reason; good for independent requests where partial success is fine",
+      "Promise.race settles with the first input to settle, fulfilled or rejected; often used for timeouts",
+      "Promise.any fulfills with the first fulfilled input and rejects with an AggregateError only if all inputs reject",
+      "None of them cancel the other operations; use AbortController to actually cancel fetch requests"
+    ],
+    "tags": ["promises", "async", "concurrency"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-async-await-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "How do you handle errors with async/await, and what common mistakes do you see?",
+    "keyPoints": [
+      "An async function always returns a promise; throwing inside it rejects that promise",
+      "Use try/catch around await; a rejected awaited promise throws at the await point",
+      "If you forget await (or return a promise without await inside try), the try/catch will not catch the rejection",
+      "fetch rejects on network errors (and aborts), but HTTP error statuses like 404 or 500 resolve normally, so check response.ok",
+      "Independent awaits in sequence are slow; start them together and use Promise.all or allSettled",
+      "array.forEach with an async callback does not wait; use for...of for sequential work or Promise.all with map for parallel work"
+    ],
+    "code": "async function loadUser(id) {\n  try {\n    const res = await fetch(`/api/users/${id}`);\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    return await res.json();\n  } catch (err) {\n    reportError(err);\n    throw err; // let the caller decide\n  }\n}\nconst [a, b] = await Promise.all([loadUser(1), loadUser(2)]);",
+    "tags": ["async-await", "error-handling", "promises", "fetch"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+      "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-equality-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "What is the difference between == and ===? Explain type coercion with a few examples.",
+    "keyPoints": [
+      "=== (strict equality) compares without type conversion; == (loose equality) converts operands to a common type first",
+      "Surprising == results: '' == 0 is true, [] == false is true, null == undefined is true but null == 0 is false",
+      "NaN is not equal to anything, including itself; use Number.isNaN or Object.is",
+      "Object.is is like === except Object.is(NaN, NaN) is true and Object.is(0, -0) is false",
+      "Objects compare by reference, so two different objects with the same content are never equal",
+      "Prefer ===; the one common exception is x == null to check for both null and undefined"
+    ],
+    "tags": ["equality", "coercion", "types"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-modules-01",
+    "topic": "javascript",
+    "level": "senior",
+    "question": "Compare ES modules (ESM) and CommonJS (CJS). Why does the difference matter for bundling and tree shaking?",
+    "keyPoints": [
+      "ESM uses import/export with a static structure that is analyzed before code runs; CJS uses require() and module.exports, evaluated at runtime",
+      "Static imports let bundlers determine which exports are used and drop the rest (tree shaking); dynamic require() makes that much harder",
+      "ESM exports are live bindings; CJS require returns whatever module.exports is at that moment",
+      "ESM is always strict mode, top-level this is undefined, it supports top-level await, and loading can be asynchronous; require() is synchronous",
+      "Dynamic import() returns a promise and is the basis for code splitting / lazy loading",
+      "In Node, format is chosen by file extension (.mjs/.cjs) or the package.json \"type\" field; interop between the two is a frequent source of build issues"
+    ],
+    "code": "// ESM — math.js\nexport const add = (a, b) => a + b;\n// ESM — app.js\nimport { add } from './math.js';\nconst { Chart } = await import('./chart.js'); // lazy chunk\n\n// CommonJS — math.cjs\nmodule.exports = { add };\n// CommonJS — app.cjs\nconst { add } = require('./math.cjs');",
+    "tags": ["modules", "esm", "commonjs", "tree-shaking", "bundling"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-memory-leaks-01",
+    "topic": "javascript",
+    "level": "senior",
+    "question": "How does garbage collection work in JavaScript, and what causes memory leaks in frontend apps? How would you find one?",
+    "keyPoints": [
+      "Engines use reachability-based (mark-and-sweep style) collection: objects not reachable from roots such as globals and the current stack are freed",
+      "A leak is memory that stays reachable even though the app no longer needs it",
+      "Common causes: event listeners and subscriptions not removed, setInterval or timers not cleared, unbounded caches or global maps, detached DOM nodes still referenced, closures holding large objects",
+      "In React, return cleanup functions from useEffect and abort in-flight requests with AbortController",
+      "WeakMap and WeakSet hold keys weakly, so they suit metadata caches keyed by objects",
+      "Diagnose with the DevTools Memory panel: take heap snapshots before and after repeating an action and compare retained objects"
+    ],
+    "code": "useEffect(() => {\n  const onResize = () => setWidth(window.innerWidth);\n  window.addEventListener('resize', onResize);\n  const id = setInterval(poll, 5000);\n  return () => {\n    window.removeEventListener('resize', onResize);\n    clearInterval(id);\n  };\n}, []);",
+    "tags": ["memory", "garbage-collection", "memory-leaks", "performance", "devtools"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap",
+      "https://developer.chrome.com/docs/devtools/memory-problems"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-generators-01",
+    "topic": "javascript",
+    "level": "senior",
+    "question": "Explain the iteration protocols and generators. What practical problems do they solve?",
+    "keyPoints": [
+      "An iterable has a [Symbol.iterator]() method returning an iterator; an iterator has next() returning { value, done }",
+      "for...of, spread, destructuring, Array.from, Map and Set all work with the iteration protocol",
+      "A generator function (function*) returns an iterator; yield pauses execution and resumes on the next next() call",
+      "Generators are lazy, so they can model infinite or very large sequences without building arrays",
+      "Async generators (async function*) with for await...of fit streaming or paginated API data",
+      "Generators also support return() and throw(), which is how libraries like redux-saga drive them"
+    ],
+    "code": "function* ids() {\n  let i = 0;\n  while (true) yield i++;\n}\nconst gen = ids();\ngen.next(); // { value: 0, done: false }\n\nasync function* pages(url) {\n  while (url) {\n    const res = await (await fetch(url)).json();\n    yield res.items;\n    url = res.next;\n  }\n}",
+    "tags": ["iterators", "generators", "async-iteration"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-immutability-01",
+    "topic": "javascript",
+    "level": "mid",
+    "question": "Why does immutability matter in frontend code, and how do you update objects and arrays immutably in JavaScript?",
+    "keyPoints": [
+      "React and many state libraries detect changes by reference equality; mutating state in place keeps the same reference, so updates can be skipped",
+      "Use spread for objects and arrays, and non-mutating methods like map, filter, concat and slice",
+      "ES2023 added non-mutating array methods: toSorted, toReversed, toSpliced and with",
+      "Spread and Object.assign are shallow copies; nested objects are still shared, so update every level you change",
+      "structuredClone makes a deep copy (but cannot clone functions or DOM nodes and drops class prototypes); Object.freeze is shallow and only prevents changes to that one object",
+      "For deeply nested updates, libraries like Immer let you write mutating-style code that produces new objects"
+    ],
+    "code": "const next = {\n  ...state,\n  user: { ...state.user, name: 'New' }, // copy each level you change\n  items: state.items.filter((i) => i.id !== removedId),\n};\nconst sorted = items.toSorted((a, b) => a.price - b.price); // items unchanged",
+    "tags": ["immutability", "react-state", "arrays", "objects"],
+    "sources": [
+      "https://react.dev/learn/updating-objects-in-state",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted"
+    ],
+    "needsReview": false
+  },
+  {
+    "id": "js-debounce-throttle-01",
+    "topic": "javascript",
+    "level": "junior",
+    "question": "What is the difference between debounce and throttle? Give a use case for each.",
+    "keyPoints": [
+      "Debounce delays a call until events stop for a given time; rapid calls keep resetting the timer, so it runs once at the end",
+      "Debounce use cases: search-as-you-type requests, validating input, saving a draft after typing stops",
+      "Throttle runs the function at most once per time interval, no matter how often the event fires",
+      "Throttle use cases: scroll position tracking, mousemove, resize handlers that must update during the action",
+      "Both are usually built with setTimeout and a closure; in React keep the debounced function stable (useMemo or useRef) and clear the timer on unmount",
+      "For visual updates tied to frames, requestAnimationFrame is often a better fit than a fixed throttle"
+    ],
+    "code": "function debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\nconst onSearch = debounce((q) => fetchResults(q), 300);",
+    "tags": ["debounce", "throttle", "performance", "events"],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Glossary/Debounce",
+      "https://developer.mozilla.org/en-US/docs/Glossary/Throttle"
+    ],
+    "needsReview": false
+  }
+]

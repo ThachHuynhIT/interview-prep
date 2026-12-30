@@ -1,7 +1,10 @@
+import { Dashboard } from './Dashboard'
+
 export default function Home() {
   return (
-    <main>
-      <div>Hello world!</div>
-    </main>
-  );
+    <>
+      <h1 className="sr-only">Tổng quan</h1>
+      <Dashboard />
+    </>
+  )
 }
